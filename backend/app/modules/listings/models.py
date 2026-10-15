@@ -118,6 +118,8 @@ class Listing(IdMixin, TimestampMixin, Base):
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     owner_marker: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     agent_marker: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # the source's own business-account flag (OLX "Бизнес"); None when the source has none
+    business_account: Mapped[bool | None] = mapped_column(Boolean)
     parse_confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)

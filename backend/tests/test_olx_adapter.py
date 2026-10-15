@@ -137,6 +137,7 @@ def test_ad_to_payload_maps_structured_fields() -> None:
         "is_furnished": True,
         "renovation": "euro",
         "year_built": 2017,
+        "business_account": True,
         "attributes": {
             "bathroom_type": "combined",
             "commission": True,
@@ -153,6 +154,14 @@ def test_ad_to_payload_maps_structured_fields() -> None:
     ) in p.contact_hints
     assert p.text.startswith(ad["title"]) and "<br" not in p.text and "Юнусабад" in p.text
     assert p.photo_refs == ad["photos"] and p.payload == {"ad": ad, "phones": ["+998931793333"]}
+
+
+def test_ad_to_payload_carries_the_business_account_flag() -> None:
+    # OLX's own "Частное лицо / Бизнес" flag on every ad: the fixture's first two are
+    # business accounts, the third a private person
+    ads = list_ads(extract_state(LIST_HTML))
+    flags = [(ad_to_payload(ad, []).structured or {}).get("business_account") for ad in ads]
+    assert flags == [True, True, False]
 
 
 def test_list_price_in_uzs_is_kept_as_uzs() -> None:

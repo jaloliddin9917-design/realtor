@@ -15,6 +15,7 @@ def agency_score(
     owner_marker: bool,
     earliest_in_property: bool,
     lowest_price_in_property: bool,
+    source_says_agent: bool = False,
 ) -> float:
     if distinct_properties >= 6:
         s = 0.6
@@ -30,7 +31,19 @@ def agency_score(
         s -= 0.1
     if lowest_price_in_property:
         s -= 0.1
-    return round(min(1.0, max(0.0, s)), 4)
+    s = min(1.0, max(0.0, s))
+    # The source itself flags the poster as a professional (an OLX business account, or an ad
+    # charging a commission): that outweighs the heuristics above — an agency's lone listing
+    # with no marker words would otherwise score 0.0 and show as "probable owner".
+    if source_says_agent:
+        s = max(s, 0.6)
+    return round(s, 4)
+
+
+def _source_says_agent(listing: Listing) -> bool:
+    """The listing's source flags its poster as a professional: an OLX business account, or
+    an ad that charges a commission ("Комиссионные: Да")."""
+    return listing.business_account is True or (listing.attributes or {}).get("commission") is True
 
 
 def classify(score: float) -> str:
@@ -95,7 +108,12 @@ async def rescore_contact(session: AsyncSession, contact: Contact, now: datetime
         e, c = await _earliest_and_cheapest_flags(session, listing)
         earliest, cheapest = earliest or e, cheapest or c
     contact.agency_score = agency_score(
-        contact.distinct_property_count_90d, agent_marker, owner_marker, earliest, cheapest
+        contact.distinct_property_count_90d,
+        agent_marker,
+        owner_marker,
+        earliest,
+        cheapest,
+        source_says_agent=any(_source_says_agent(x) for x in listings),
     )
     contact.classification = classify(contact.agency_score)
     await session.flush()

@@ -29,6 +29,8 @@ class ParsedListing(BaseModel):
     telegram_username: str | None = None
     owner_marker: bool = False
     agent_marker: bool = False
+    # the source's own business-account flag (OLX "Бизнес"); None when the source has none
+    business_account: bool | None = None
     parse_confidence: float = 0.0
     latitude: float | None = None
     longitude: float | None = None
@@ -101,6 +103,7 @@ def parse_text(
         is_furnished=s.get("is_furnished"),
         renovation=s.get("renovation"),
         year_built=s.get("year_built"),
+        business_account=s.get("business_account"),
         attributes=s.get("attributes") or {},
     )
     p.owner_marker, p.agent_marker = extract_markers(clean)

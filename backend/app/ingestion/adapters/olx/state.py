@@ -225,6 +225,9 @@ def ad_to_payload(ad: dict[str, Any], phones: list[str]) -> RawPayload:
     structured.update(top_attrs)
     if bag:
         structured["attributes"] = bag
+    # OLX's own "Частное лицо / Бизнес" flag — the strongest owner-vs-agent evidence there is
+    if isinstance(ad.get("isBusiness"), bool):
+        structured["business_account"] = ad["isBusiness"]
     hints: list[tuple[str, str]] = []
     user_id = (ad.get("user") or {}).get("id")
     if user_id is not None:

@@ -121,6 +121,7 @@ async def persist_parsed(
         listing.source_removed = False
         listing.removed_at = None
     listing.owner_marker, listing.agent_marker = parsed.owner_marker, parsed.agent_marker
+    listing.business_account = parsed.business_account
     listing.parse_confidence = parsed.parse_confidence
     raw.parse_error = None
     await session.flush()

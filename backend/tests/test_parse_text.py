@@ -51,6 +51,14 @@ def test_structured_values_override_text() -> None:
     assert (p.rooms, p.price_amount_minor, p.district) == (3, 50000, "yunusobod")
 
 
+def test_structured_business_account_is_carried_through() -> None:
+    # a source-level fact (OLX "Бизнес" account) — text never yields it, so absent stays None
+    for flag in (True, False):
+        p = parse_text("2-xonali 400$", structured={"business_account": flag})
+        assert p.business_account is flag
+    assert parse_text("2-xonali 400$").business_account is None
+
+
 def test_structured_none_and_partial_price_fall_back_to_text() -> None:
     text = "2-xonali, 3/9, Chilonzor, 400$"
     p = parse_text(text, structured={"price_amount_minor": 50000})

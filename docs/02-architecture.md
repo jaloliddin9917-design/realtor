@@ -488,6 +488,7 @@ Each contact carries an **agency score** in [0, 1]:
 | Self-declared owner markers (*egasidan*, *vositachisiz*, *хозяин*, *собственник*, *без посредников*) | −0.3 |
 | Its listing is the earliest in the property | −0.1 |
 | Its listing has the lowest price in the property | −0.1 |
+| The source itself flags the poster as a professional — an OLX business account (*Бизнес*, `isBusiness`) or an ad charging a commission (*Комиссионные: Да*) | floor at 0.6 (always `agent`) |
 | Human decision from a call (`is_agent_not_owner` / confirmed owner) | overrides to 1.0 / 0.0, permanent |
 
 `classification` = `agent` if score ≥ 0.6, `owner` if ≤ 0.3, otherwise `unknown`. On the property, `probable_owner_contact_id` is the lowest-scoring contact and `owner_confidence = 1 − score`. The screen shows it as *"Probable owner: +998 90 … (0.8)"* with the reasons.
