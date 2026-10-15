@@ -18,6 +18,10 @@ dependencies = [
     "httpx>=0.28",
     "pillow>=11.0",
     "imagehash>=4.3",
+    # imagehash pulls numpy; 2.4+ wheels require an x86-64-v2 CPU (SSE4.2/POPCNT), which the
+    # production VPS (QEMU "Virtual CPU 2.5+" model) does not expose. Drop once the host
+    # passes the real CPU through.
+    "numpy<2.4",
     "phonenumbers>=8.13",
     "pyyaml>=6.0",
     "pyjwt>=2.10",
