@@ -13,7 +13,8 @@ import Point from "ol/geom/Point";
 import CircleGeom from "ol/geom/Circle";
 import Overlay from "ol/Overlay";
 import { fromLonLat, toLonLat } from "ol/proj";
-import { boundingExtent } from "ol/extent";
+import { boundingExtent, getHeight, getWidth } from "ol/extent";
+import type { Extent } from "ol/extent";
 import { Circle as CircleStyle, Fill, Icon, Stroke, Style, Text } from "ol/style";
 import { defaults as defaultControls } from "ol/control/defaults";
 import { TASHKENT_CENTER } from "./style";
@@ -33,10 +34,16 @@ export interface MapViewProps {
   singleMarker?: boolean;
   className?: string;
   /** Renders a click-popup's contents for the given pin id; `close` clears the selection and
-   * hides the popup overlay. When given, clicking an unclustered pin opens this popup instead of
-   * calling `onPinClick` — the two are mutually exclusive per click. Ignored in `singleMarker`
-   * mode, which registers no click handler at all. */
+   * hides the popup overlay. When given, clicking an unclustered pin (or picking one from
+   * `renderClusterPopup`'s list) opens this popup instead of calling `onPinClick` — the two are
+   * mutually exclusive per click. Ignored in `singleMarker` mode, which registers no click handler
+   * at all. */
   renderPopup?: (id: string, close: () => void) => React.ReactNode;
+  /** Renders a list popup for a multi-pin cluster that zooming can't split (see
+   * `clusterUnsplittable`). `select(id)` swaps the list for that pin's `renderPopup` (or calls
+   * `onPinClick` when there is none); `close` hides it. Without this prop such a click zooms to
+   * fit, like any other cluster click. */
+  renderClusterPopup?: (ids: string[], select: (id: string) => void, close: () => void) => React.ReactNode;
 }
 
 const TEAL = "#0f6e63";
@@ -48,6 +55,16 @@ const RADIUS_FEATURE_ID = "__radius__";
 
 const PIN_WIDTH = 28;
 const PIN_HEIGHT = 38;
+
+/** The furthest a click on a multi-pin cluster zooms the map in to fit its pins. */
+const CLUSTER_FIT_MAX_ZOOM = 16;
+
+/** True when zooming in can't split a clicked cluster: its pins all share one spot (OLX often
+ * gives only a district's approximate location), or the view already sits at the zoom-to-fit
+ * cap — either way a fit would change nothing on screen. */
+function clusterUnsplittable(extent: Extent, view: View): boolean {
+  return (getWidth(extent) === 0 && getHeight(extent) === 0) || (view.getZoom() ?? 0) >= CLUSTER_FIT_MAX_ZOOM;
+}
 
 /** A teardrop map-pin as an inline SVG data URI (no icon font, no network request): a circular
  * head tapering to a point at the bottom-center, matching the `anchor: [0.5, 1]` in `pinStyle`
@@ -161,7 +178,7 @@ function syncSingleMarker(source: VectorSource<Feature>, point: MapPoint | undef
 
 /** Thin OpenLayers wrapper over OSM raster tiles: `singleMarker` renders one marker (+ optional
  * radius circle) mini-map; otherwise renders a clustered point map, even for a single point. */
-export function MapView({ points = [], center, zoom, radiusMeters = null, onPinClick, onBoundsChange, hoveredId = null, singleMarker = false, className, renderPopup }: MapViewProps) {
+export function MapView({ points = [], center, zoom, radiusMeters = null, onPinClick, onBoundsChange, hoveredId = null, singleMarker = false, className, renderPopup, renderClusterPopup }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<OlMap | null>(null);
@@ -176,15 +193,32 @@ export function MapView({ points = [], center, zoom, radiusMeters = null, onPinC
   // stays valid for the lifetime of the mount effect below — no 1-vs-many boundary to cross.
   const single = singleMarker;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [clusterIds, setClusterIds] = useState<string[] | null>(null);
 
-  const latest = useRef({ points, radiusMeters, onPinClick, onBoundsChange, renderPopup });
-  latest.current = { points, radiusMeters, onPinClick, onBoundsChange, renderPopup };
+  const latest = useRef({ points, radiusMeters, onPinClick, onBoundsChange, renderPopup, renderClusterPopup });
+  latest.current = { points, radiusMeters, onPinClick, onBoundsChange, renderPopup, renderClusterPopup };
 
-  /** Clears the selection and hides the popup overlay (an `Overlay` with no position is hidden
-   * by OpenLayers) — shared by the popup's own close button and by a click that hits no pin. */
+  /** Clears the selection (a pin's or a cluster list's) and hides the popup overlay (an `Overlay`
+   * with no position is hidden by OpenLayers) — shared by the popups' own close buttons and by a
+   * click that hits no pin. */
   function closePopup() {
     setSelectedId(null);
+    setClusterIds(null);
     overlayRef.current?.setPosition(undefined);
+  }
+
+  /** Swaps the cluster list for one of its pins: that pin's own popup, moved onto the pin's own
+   * position, or `onPinClick` when there is no popup to show. */
+  function selectFromCluster(id: string) {
+    setClusterIds(null);
+    if (!latest.current.renderPopup) {
+      overlayRef.current?.setPosition(undefined);
+      latest.current.onPinClick?.(id);
+      return;
+    }
+    const geometry = vectorSourceRef.current?.getFeatureById(id)?.getGeometry() as Point | undefined;
+    if (geometry) overlayRef.current?.setPosition(geometry.getCoordinates());
+    setSelectedId(id);
   }
 
   useEffect(() => {
@@ -256,6 +290,7 @@ export function MapView({ points = [], center, zoom, radiusMeters = null, onPinC
               const id = inner[0]?.getId();
               if (typeof id === "string") {
                 if (latest.current.renderPopup) {
+                  setClusterIds(null);
                   setSelectedId(id);
                   overlayRef.current?.setPosition((feature.getGeometry() as Point).getCoordinates());
                 } else {
@@ -264,7 +299,15 @@ export function MapView({ points = [], center, zoom, radiusMeters = null, onPinC
               }
               return true;
             }
-            m.getView().fit(boundingExtent(inner.map((f) => (f.getGeometry() as Point).getCoordinates())), { duration: 300, maxZoom: 16 });
+            const extent = boundingExtent(inner.map((f) => (f.getGeometry() as Point).getCoordinates()));
+            const view = m.getView();
+            if (latest.current.renderClusterPopup && clusterUnsplittable(extent, view)) {
+              setSelectedId(null);
+              setClusterIds(inner.map((f) => f.getId()).filter((id): id is string => typeof id === "string"));
+              overlayRef.current?.setPosition((feature.getGeometry() as Point).getCoordinates());
+            } else {
+              view.fit(extent, { duration: 300, maxZoom: CLUSTER_FIT_MAX_ZOOM });
+            }
             return true;
           });
           // A click that hit nothing (empty map) closes any open popup instead of leaving it
@@ -322,7 +365,11 @@ export function MapView({ points = [], center, zoom, radiusMeters = null, onPinC
           OpenLayers physically moves this node into its internal overlay container once the
           `Overlay` above attaches to the map — staying a descendant of `containerRef` the whole
           time means unmounting only ever has to detach that one outer div. */}
-      <div ref={popupRef}>{selectedId && renderPopup?.(selectedId, closePopup)}</div>
+      <div ref={popupRef}>
+        {selectedId
+          ? renderPopup?.(selectedId, closePopup)
+          : clusterIds && renderClusterPopup?.(clusterIds, selectFromCluster, closePopup)}
+      </div>
     </div>
   );
 }

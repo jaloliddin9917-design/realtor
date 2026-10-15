@@ -33,9 +33,10 @@ const calculateExtent = vi.fn(() => [0, 0, 0, 0]);
 const fit = vi.fn();
 const setCenter = vi.fn();
 const setZoom = vi.fn();
+const getZoom = vi.fn(() => 12);
 const forEachFeatureAtPixel = vi.fn();
 const changed = vi.fn();
-const mockView = { calculateExtent, fit, setCenter, setZoom };
+const mockView = { calculateExtent, fit, setCenter, setZoom, getZoom };
 
 const clear = vi.fn(() => { features = []; });
 const addFeature = vi.fn((f: MockFeature) => { features.push(f); });
@@ -210,6 +211,72 @@ test("cluster mode zooms to fit the cluster when a multi-pin cluster is clicked"
   getHandler("click")({ pixel: [10, 10] });
 
   expect(fit).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ duration: 300, maxZoom: 16 }));
+});
+
+/** A clicked cluster feature wrapping `ids`, every inner pin at its own `[lon, lat]` from `coords`. */
+function clusterOf(ids: string[], coords: [number, number][]) {
+  const inner = ids.map((id, i) => ({ getId: () => id, getGeometry: () => ({ getCoordinates: () => coords[i] }) }));
+  return {
+    get: (key: string) => (key === "features" ? inner : undefined),
+    getGeometry: () => ({ getCoordinates: () => coords[0] }),
+  };
+}
+
+test("cluster mode lists a cluster whose pins all share one location via renderClusterPopup, instead of zooming", async () => {
+  const { MapView } = await import("./MapView");
+  const renderClusterPopup = vi.fn((ids: string[]) => <div data-testid="cluster-popup">{ids.join(",")}</div>);
+  // OLX often gives only a district's approximate spot, so pins can share exact coordinates —
+  // no zoom level ever splits such a cluster, so zooming in would do nothing visible.
+  render(<MapView points={[{ id: "p1", lat: 41.3, lon: 69.2 }, { id: "p2", lat: 41.3, lon: 69.2 }]} renderClusterPopup={renderClusterPopup} />);
+
+  const cluster = clusterOf(["p1", "p2"], [[69.2, 41.3], [69.2, 41.3]]);
+  forEachFeatureAtPixel.mockImplementation((_pixel: unknown, cb: (f: unknown) => unknown) => cb(cluster));
+  act(() => { getHandler("click")({ pixel: [10, 10] }); });
+
+  expect(fit).not.toHaveBeenCalled();
+  expect(renderClusterPopup).toHaveBeenCalledWith(["p1", "p2"], expect.any(Function), expect.any(Function));
+  expect(screen.getByTestId("cluster-popup")).toHaveTextContent("p1,p2");
+});
+
+test("cluster mode lists a multi-pin cluster once the map is already zoomed in as far as a cluster click zooms", async () => {
+  const { MapView } = await import("./MapView");
+  const renderClusterPopup = vi.fn((ids: string[]) => <div data-testid="cluster-popup">{ids.join(",")}</div>);
+  render(<MapView points={[{ id: "p1", lat: 41.3, lon: 69.2 }, { id: "p2", lat: 41.3001, lon: 69.2001 }]} renderClusterPopup={renderClusterPopup} />);
+  getZoom.mockReturnValue(16);
+
+  const cluster = clusterOf(["p1", "p2"], [[69.2, 41.3], [69.2001, 41.3001]]);
+  forEachFeatureAtPixel.mockImplementation((_pixel: unknown, cb: (f: unknown) => unknown) => cb(cluster));
+  act(() => { getHandler("click")({ pixel: [10, 10] }); });
+
+  expect(fit).not.toHaveBeenCalled();
+  expect(screen.getByTestId("cluster-popup")).toHaveTextContent("p1,p2");
+  getZoom.mockReturnValue(12);
+});
+
+test("picking a pin from the cluster list swaps the list for that pin's popup", async () => {
+  const { MapView } = await import("./MapView");
+  const renderPopup = vi.fn((id: string) => <div data-testid="popup">{id}</div>);
+  let pick: (id: string) => void = () => {};
+  const renderClusterPopup = vi.fn((ids: string[], select: (id: string) => void) => {
+    pick = select;
+    return <div data-testid="cluster-popup">{ids.join(",")}</div>;
+  });
+  render(
+    <MapView
+      points={[{ id: "p1", lat: 41.3, lon: 69.2 }, { id: "p2", lat: 41.3, lon: 69.2 }]}
+      renderPopup={renderPopup}
+      renderClusterPopup={renderClusterPopup}
+    />,
+  );
+
+  const cluster = clusterOf(["p1", "p2"], [[69.2, 41.3], [69.2, 41.3]]);
+  forEachFeatureAtPixel.mockImplementation((_pixel: unknown, cb: (f: unknown) => unknown) => cb(cluster));
+  act(() => { getHandler("click")({ pixel: [10, 10] }); });
+  act(() => { pick("p2"); });
+
+  expect(screen.queryByTestId("cluster-popup")).not.toBeInTheDocument();
+  expect(renderPopup).toHaveBeenCalledWith("p2", expect.any(Function));
+  expect(screen.getByTestId("popup")).toHaveTextContent("p2");
 });
 
 test("cluster mode opens the click-popup via renderPopup for an unclustered pin, instead of calling onPinClick", async () => {

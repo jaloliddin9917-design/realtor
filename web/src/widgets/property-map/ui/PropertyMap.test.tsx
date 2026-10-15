@@ -33,7 +33,7 @@ const calculateExtent = vi.fn(() => [2, 1, 4, 3]);
 const fit = vi.fn();
 const changed = vi.fn();
 const forEachFeatureAtPixel = vi.fn();
-const mockView = { calculateExtent, fit, setCenter: vi.fn(), setZoom: vi.fn() };
+const mockView = { calculateExtent, fit, setCenter: vi.fn(), setZoom: vi.fn(), getZoom: vi.fn(() => 12) };
 
 const clear = vi.fn(() => { features = []; });
 const addFeature = vi.fn((f: MockFeature) => { features.push(f); });
@@ -175,6 +175,32 @@ test("clicking a pin opens its popup, and its Open button navigates to that prop
 
   await waitFor(() => expect(scope.getState(routes.property.$isOpened)).toBe(true));
   expect(scope.getState(routes.property.$params)).toEqual({ id: "p1" });
+});
+
+test("clicking a cluster whose pins share one spot lists them, and picking one opens that pin's popup", async () => {
+  // OLX often gives only a district's approximate spot, so apartments can share exact
+  // coordinates — no zoom level splits them, so the cluster click must list them instead.
+  const scope = await mount([PIN_A, { ...PIN_B, latitude: PIN_A.latitude, longitude: PIN_A.longitude }]);
+  await waitForMap();
+
+  const inner = ["p1", "p2"].map((id) => ({ getId: () => id, getGeometry: () => ({ getCoordinates: () => [69.2, 41.3] }) }));
+  const clusterFeature = {
+    get: (key: string) => (key === "features" ? inner : undefined),
+    getGeometry: () => ({ getCoordinates: () => [69.2, 41.3] }),
+  };
+  forEachFeatureAtPixel.mockImplementation((_pixel: unknown, cb: (f: unknown) => unknown) => cb(clusterFeature));
+  act(() => { getHandler("click")({ pixel: [10, 10] }); });
+
+  expect(fit).not.toHaveBeenCalled();
+  expect(screen.getByText("Bu nuqtada: 2 ta")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /\$450/ })).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: /\$800/ }));
+
+  // the list gives way to that apartment's own popup, Open button included
+  expect(screen.queryByText("Bu nuqtada: 2 ta")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Ochish" }));
+  await waitFor(() => expect(scope.getState(routes.property.$params)).toEqual({ id: "p2" }));
 });
 
 test("the search-this-area switch toggles $searchArea", async () => {
