@@ -443,6 +443,33 @@ async def test_a_blocked_phone_endpoint_never_aborts_the_run() -> None:
     assert len([c for c in http.calls[calls:] if c.endswith("/limited-phones/")]) == 3
 
 
+async def test_an_olx_refusal_of_the_phone_endpoint_stops_phone_lookups_for_the_run() -> None:
+    """OLX answers its anti-bot refusal — "suspicious activity" — as a 400 from
+    `limited-phones/`. Every further ask in the same run is refused too and only adds
+    flagged traffic, so any non-200 switches phone lookups off for the rest of the run,
+    exactly like a 403/429.
+    """
+    phones_url = "https://www.olx.uz/api/v1/offers/65000001/limited-phones/"
+    refusal = {
+        "error": {
+            "status": 400,
+            "title": "Bad Request",
+            "detail": "Невозможно продолжить, поскольку мы обнаружили подозрительную активность.",
+        }
+    }
+    routes = _routes()
+    routes[phones_url] = (400, json.dumps(refusal).encode())
+    adapter, http = _adapter(routes)
+    source = Source(kind="olx", name="olx", config={"url": BASE}, state={}, id=uuid.uuid4())
+
+    payloads = [await adapter.fetch(ref) async for ref in adapter.discover(source)]
+    await adapter.seen_window(source)
+    assert len(payloads) == 3  # the walk carries on
+    assert all(kind != "phone" for p in payloads for kind, _ in p.contact_hints)
+    # refused once, then never asked again in this run
+    assert [c for c in http.calls if c.endswith("/limited-phones/")] == [phones_url]
+
+
 async def test_photo_downloads_use_the_photo_limiter() -> None:
     """CDN photo fetches must not spend the 2 s OLX page budget: a first full walk is
     ~15k photos, which at 2 s apiece is nine hours of downloads alone."""

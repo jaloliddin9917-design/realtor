@@ -203,8 +203,9 @@ class OlxAdapter:
         This endpoint is hit once per ad, so it is the first thing OLX rate-limits. A
         403/429 here used to escape as `AdapterBackoff` and abort the source at its very
         first ad — with `store_raw` never reached, an entire run produced nothing. A
-        block now only switches the lookup off for the rest of this source's run (one
-        warning); `discover` clears it next run. Page-level 403/429 in `_get`, for list
+        block — or any other refusal, such as OLX's 400 "suspicious activity" — now only
+        switches the lookup off for the rest of this source's run (one warning); `discover`
+        clears it next run. Page-level 403/429 in `_get`, for list
         and detail pages, still raise `AdapterBackoff` — those really do mean stop.
         """
         if not self.phone_lookup or (source_id is not None and source_id in self._phones_blocked):
@@ -220,6 +221,12 @@ class OlxAdapter:
             log.warning("olx_phones_failed", ad_id=ad_id, error=str(exc))
             return []
         if response.status != 200:
+            # The ad was active a moment ago, so anything else — notably OLX's 400 "suspicious
+            # activity" refusal — means OLX won't reveal phones to us right now; asking for every
+            # remaining ad would only add flagged requests. Off for the rest of this run.
+            if source_id is not None:
+                self._phones_blocked.add(source_id)
+            log.warning("olx_phones_refused", ad_id=ad_id, status=response.status)
             return []
         try:
             phones: Any = json.loads(response.text).get("data", {}).get("phones", [])

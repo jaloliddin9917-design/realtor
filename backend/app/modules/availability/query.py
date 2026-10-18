@@ -29,7 +29,7 @@ from app.modules.availability.schemas import (
 )
 from app.modules.contacts.models import Contact
 from app.modules.identity.models import User
-from app.modules.listings.models import Listing, RawListing
+from app.modules.listings.models import Listing, ListingContact, RawListing
 from app.modules.properties.models import Property
 
 NEW_LISTING_CHECK_DAYS = 2
@@ -135,6 +135,25 @@ async def _listings_by_property(
     return out
 
 
+async def _listing_phones(
+    session: AsyncSession, listing_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Each listing's first phone contact — the number to call when a property's probable
+    owner is not itself a phone (an OLX account or a Telegram username can't be dialled)."""
+    if not listing_ids:
+        return {}
+    stmt = (
+        select(ListingContact.listing_id, Contact.identifier)
+        .join(Contact, Contact.id == ListingContact.contact_id)
+        .where(ListingContact.listing_id.in_(listing_ids), Contact.kind == "phone")
+        .order_by(ListingContact.listing_id, Contact.created_at, Contact.id)
+    )
+    out: dict[uuid.UUID, str] = {}
+    for listing_id, identifier in (await session.execute(stmt)).all():
+        out.setdefault(listing_id, identifier)
+    return out
+
+
 def _best_listing(listings: list[Listing]) -> Listing | None:
     """Same ranking as `properties.service.recompute`: highest-confidence, then newest."""
     if not listings:
@@ -171,12 +190,14 @@ def _sub_area(address_text: str | None, district: str | None) -> str:
     return ""
 
 
-def _owner_out(contact: Contact | None) -> QueueOwnerOut:
+def _owner_out(contact: Contact | None, fallback_phone: str | None = None) -> QueueOwnerOut:
+    """The card's owner: the probable owner's classification and a number to call — the
+    owner's own when it is a phone, else the property's listing phone (`fallback_phone`)."""
     if contact is None:
-        return QueueOwnerOut(phone="", classification="unknown", home_count=None)
+        return QueueOwnerOut(phone=fallback_phone or "", classification="unknown", home_count=None)
     classification = cast(OwnerClassification, contact.classification)
     return QueueOwnerOut(
-        phone=contact.identifier if contact.kind == "phone" else "",
+        phone=contact.identifier if contact.kind == "phone" else (fallback_phone or ""),
         classification=classification,
         home_count=contact.distinct_property_count_90d if classification == "agent" else None,
     )
@@ -223,6 +244,9 @@ async def assemble_items(
     if checks is None:
         checks = await latest_checks(session, ids)
     listings_map = await _listings_by_property(session, ids)
+    listing_phones = await _listing_phones(
+        session, [listing.id for listings in listings_map.values() for listing in listings]
+    )
 
     owner_ids = {p.probable_owner_contact_id for p, _ in props if p.probable_owner_contact_id}
     owners: dict[uuid.UUID, Contact] = {}
@@ -263,6 +287,15 @@ async def assemble_items(
         owner = (
             owners.get(prop.probable_owner_contact_id) if prop.probable_owner_contact_id else None
         )
+        # the best listing's phone first, then any other listing's
+        fallback_phone = next(
+            (
+                listing_phones[listing.id]
+                for listing in sorted(listings, key=lambda listing: listing is not best)
+                if listing.id in listing_phones
+            ),
+            None,
+        )
         items.append(
             QueueItemOut(
                 id=str(prop.id),
@@ -278,7 +311,7 @@ async def assemble_items(
                     status=_AVAILABILITY.get(prop.status, "unknown"),
                     at=prop.last_checked_at or prop.last_seen_at,
                 ),
-                owner=_owner_out(owner),
+                owner=_owner_out(owner, fallback_phone),
                 last_activity=_last_activity(prop, check, names),
                 state=_state_out(prop, user, check, now, assignee_name),
                 source=_primary_source(listings),

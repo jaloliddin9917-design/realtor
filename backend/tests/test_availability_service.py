@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.problems import ApiError
+from app.ingestion.parse import parse_text
 from app.modules.availability.models import PropertyCheck
 from app.modules.availability.query import LOCK_HOURS, RECHECK_DAYS, RETRY_HOURS, TAKEN_RECHECK_DAYS
 from app.modules.availability.schemas import CallConditionsIn, CallLogIn, NextCheckIn
@@ -16,6 +17,8 @@ from app.modules.availability.service import build_queue, log_check, release, ta
 from app.modules.contacts.models import Contact
 from app.modules.identity.models import User
 from app.modules.identity.service import create_user
+from app.modules.listings.models import Source
+from app.modules.listings.service import persist_parsed, upsert_raw
 from app.modules.properties.models import Property, PropertyStatusEvent
 
 NOW = datetime(2026, 9, 3, 12, 0, tzinfo=UTC)
@@ -296,6 +299,38 @@ async def test_item_fields_owner_availability_price(db: AsyncSession) -> None:
     assert item.owner.home_count is None  # only agents carry a home_count
     assert item.source == "manual"  # no listings
     assert item.last_activity.text == "Hech kim hali aloqa qilmagan"
+
+
+async def test_owner_phone_falls_back_to_a_listing_phone_when_the_owner_is_not_a_phone(
+    db: AsyncSession,
+) -> None:
+    # OLX rarely reveals phones to the crawler, so a property's probable owner is often just the
+    # OLX account; its id must never be dialled, but a phone on one of its listings can be.
+    a = await make_agent(db, "Aziz")
+    olx_account = await make_contact(db, "100000001", kind="olx_user", classification="owner")
+    p = await make_property(db, first_seen=NOW - timedelta(days=5), owner=olx_account)
+    src = Source(kind="telegram", name="@t", config={})
+    db.add(src)
+    await db.flush()
+    text_ = "Chilonzor 2-xonali 3/9 450$ tel 90 811 24 37"
+    raw, _ = await upsert_raw(db, src.id, "1", None, {"text": text_}, NOW)
+    listing = await persist_parsed(
+        db, raw, parse_text(text_), posted_at=NOW, now=NOW, usd_rate=None, contacts=[]
+    )
+    listing.property_id = p.id
+    await db.flush()
+    item = by_id(await build_queue(db, a, "all", NOW), p.id)
+    assert item.owner.phone == "+998908112437" and item.owner.classification == "owner"
+
+
+async def test_an_owner_that_is_not_a_phone_and_no_listing_phone_leave_no_number(
+    db: AsyncSession,
+) -> None:
+    a = await make_agent(db, "Aziz")
+    olx_account = await make_contact(db, "100000001", kind="olx_user", classification="owner")
+    p = await make_property(db, first_seen=NOW - timedelta(days=5), owner=olx_account)
+    item = by_id(await build_queue(db, a, "all", NOW), p.id)
+    assert item.owner.phone == ""
 
 
 async def test_agent_owner_carries_home_count(db: AsyncSession) -> None:
