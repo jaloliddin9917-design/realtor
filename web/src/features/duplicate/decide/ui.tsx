@@ -9,10 +9,10 @@ export function DecisionButtons() {
   const [decide, pending] = useUnit([decisionRequested, decideFx.pending]);
   return (
     <div className="flex flex-wrap gap-2">
-      <Button size="lg" disabled={pending} onClick={() => decide("merge")}>
+      <Button size="lg" className="h-12 flex-1 lg:h-10 lg:flex-none" disabled={pending} onClick={() => decide("merge")}>
         <Check className="size-4" />{t("duplicates.decision.merge")}
       </Button>
-      <Button size="lg" variant="outline" disabled={pending} onClick={() => decide("different")}>
+      <Button size="lg" variant="outline" className="h-12 flex-1 lg:h-10 lg:flex-none" disabled={pending} onClick={() => decide("different")}>
         <X className="size-4" />{t("duplicates.decision.different")}
       </Button>
     </div>

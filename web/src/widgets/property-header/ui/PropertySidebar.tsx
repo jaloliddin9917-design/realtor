@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { AlertTriangle, Phone } from "lucide-react";
+import { AlertTriangle, ExternalLink, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $meta } from "@/entities/meta";
 import { OwnerBadge, StatusPill, type PropertyDetail } from "@/entities/property";
@@ -10,19 +10,7 @@ import { kindKey } from "@/shared/i18n";
 import { cn, formatDate, formatMoney, formatPhone, formatUsdFromMinor } from "@/shared/lib";
 import { routes } from "@/shared/router";
 import { Button, buttonVariants } from "@/shared/ui/button";
-
-/** "+998908112437" -> "+998 90 ••• •• 37". Display-only theatre: the API already hands us the
- * real number (there is no partially-redacted wire format) — "reveal" is a click, not a fetch. */
-function maskPhone(identifier: string): string {
-  const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(identifier);
-  return m ? `+998 ${m[1]} ••• •• ${m[4]}` : identifier;
-}
-
-/** The probable owner's number, or — failing that — the first contact off any listing. Null
- * when the property has neither, which keeps the contact row masked forever (nothing to reveal). */
-function resolvePhone(detail: PropertyDetail): string | null {
-  return detail.probable_owner?.identifier ?? detail.listings.flatMap((l) => l.contacts)[0]?.identifier ?? null;
-}
+import { maskPhone, resolvePhone, sourceUrl } from "../lib/phone";
 
 /** Whole days between an ISO timestamp and now — mirrors dashboard's RecheckCard, computed
  * locally since PropertyDetail carries no precomputed day count for its own last confirmation. */
@@ -40,6 +28,7 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
   const meta = useUnit($meta);
   const [revealed, setRevealed] = useState(false);
   const phone = resolvePhone(detail);
+  const url = sourceUrl(detail);
   const fx = meta?.fx ?? null;
   const confirmedAt = detail.last_status_event?.created_at ?? detail.last_seen_at;
 
@@ -72,7 +61,7 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
           <div className="flex min-w-0 flex-col">
             <span className="text-xs font-semibold text-muted-foreground">{t("property.owner")}</span>
             <span className="num truncate font-mono text-base font-extrabold">
-              {phone ? (revealed ? formatPhone(phone) : maskPhone(phone)) : t("property.noOwner")}
+              {phone ? (revealed ? formatPhone(phone) : maskPhone(phone)) : t(detail.probable_owner ? "property.noPhone" : "property.noOwner")}
             </span>
           </div>
         </div>
@@ -81,6 +70,12 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
           {revealed && phone ? (
             <Button asChild size="lg">
               <a href={`tel:${phone}`}><Phone className="size-4" />{t("properties.callNow")}</a>
+            </Button>
+          ) : !phone && url ? (
+            // no number to call (the owner is often only an OLX account): the ad at its source,
+            // where the agent sees the number themselves
+            <Button asChild size="lg">
+              <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />{t("property.openSource")}</a>
             </Button>
           ) : (
             <Button type="button" size="lg" disabled={!phone} onClick={() => setRevealed(true)}>

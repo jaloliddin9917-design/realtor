@@ -25,7 +25,7 @@ export function CallHeader({ item }: { item: QueueItem }) {
         {t(districtKey(item.district))}, {item.subArea} · {t("call.rooms", { count: item.rooms })} · #{item.id}
       </div>
 
-      <div className="grid grid-cols-[2fr_1fr] grid-rows-[96px_96px] gap-1.5 lg:grid-rows-[160px_160px]">
+      <div className="hidden grid-cols-[2fr_1fr] gap-1.5 lg:grid lg:grid-rows-[160px_160px]">
         <div className="relative row-span-2 flex items-end rounded-lg bg-[#d8e2df] p-2">
           <span className="rounded bg-black/50 px-1.5 py-0.5 text-xs font-medium text-white">{t("call.photoLabel", { n: 1, total: PHOTO_TOTAL })}</span>
         </div>

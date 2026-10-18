@@ -100,4 +100,13 @@ describe("PropertySidebar", () => {
     mount(base);
     expect(screen.queryByText(/Qayta tekshirish kerak/)).not.toBeInTheDocument();
   });
+
+  it("with only an OLX account and no phone, says the phone is unknown and offers the ad at its source", () => {
+    const olxAccount = { ...base.probable_owner!, kind: "olx_user", identifier: "100000001" };
+    const listing = { id: "l1", url: "https://www.olx.uz/d/obyavlenie/x-ID1.html", source_removed: false, contacts: [] } as unknown as PropertyDetail["listings"][number];
+    mount({ ...base, probable_owner: olxAccount, listings: [listing] });
+    expect(screen.getByText("Telefon noma'lum")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manbada ochish" })).toHaveAttribute("href", "https://www.olx.uz/d/obyavlenie/x-ID1.html");
+    expect(screen.queryByText(/100000001/)).not.toBeInTheDocument();
+  });
 });

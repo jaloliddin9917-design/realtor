@@ -1,7 +1,6 @@
 import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
 import { $users, $usersPending } from "@/entities/setting";
-import { LanguageSwitch } from "@/features/i18n/switch-language";
 import { Separator } from "@/shared/ui/separator";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
@@ -14,7 +13,7 @@ export function SettingsPage() {
   const { t } = useTranslation();
   const [pending, users] = useUnit([$usersPending, $users]);
   return (
-    <AppLayout title={t("nav.settings")} actions={<LanguageSwitch />}>
+    <AppLayout title={t("nav.settings")}>
       {pending && users.length === 0 ? (
         <>
           <Skeleton className="h-56 w-full rounded-card" />

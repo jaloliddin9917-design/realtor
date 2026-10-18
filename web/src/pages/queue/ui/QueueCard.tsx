@@ -82,18 +82,18 @@ export function QueueCard({ item }: { item: QueueItem }) {
         {state.kind === "mine" && (
           <>
             {item.owner.phone && (
-              <a href={`tel:${item.owner.phone}`} className={cn(buttonVariants({ size: "sm" }), "flex-1")}>
+              <a href={`tel:${item.owner.phone}`} className={cn(buttonVariants({ size: "sm" }), "h-11 flex-1 lg:h-8")}>
                 <Phone className="size-4" />{t("queue.callButton")}
               </a>
             )}
-            <Link to={routes.call} params={{ id: item.id }} className={cn(buttonVariants({ size: "sm", variant: "secondary" }), "flex-1")}>
+            <Link to={routes.call} params={{ id: item.id }} className={cn(buttonVariants({ size: "sm", variant: "secondary" }), "h-11 flex-1 lg:h-8")}>
               {t("queue.resultButton")}
             </Link>
           </>
         )}
-        {state.kind === "new" && <TakeButton id={item.id} variant="new" />}
-        {state.kind === "retry" && <TakeButton id={item.id} variant="retry" />}
-        {state.kind === "locked" && <Button size="sm" variant="secondary" disabled className="flex-1">{t("queue.lockedButton")}</Button>}
+        {state.kind === "new" && <TakeButton id={item.id} variant="new" className="h-11 flex-1 lg:h-8 lg:flex-none" />}
+        {state.kind === "retry" && <TakeButton id={item.id} variant="retry" className="h-11 flex-1 lg:h-8 lg:flex-none" />}
+        {state.kind === "locked" && <Button size="sm" variant="secondary" disabled className="h-11 flex-1 lg:h-8">{t("queue.lockedButton")}</Button>}
       </div>
     </div>
   );

@@ -112,6 +112,18 @@ export const $advancedCount = combine(
   (f) => Object.values(f).filter((v) => v !== "").length,
 );
 
+/** The phone "Filtrlar" button's badge: every filter that is set — each rail filter (a price
+ * range counts once) plus the "More filters" dialog's own (`$advancedCount`). */
+export const $activeFilterCount = combine(
+  {
+    district: $district, rooms: $rooms, status: $status, source: $source, ownerOnly: $ownerOnly, removed: $removed, q: $q,
+    buildingType: $buildingType, notFirstFloor: $notFirstFloor, notTopFloor: $notTopFloor, hasPhotos: $hasPhotos,
+    priceMin: $priceMin, priceMax: $priceMax, advanced: $advancedCount,
+  },
+  ({ priceMin, priceMax, advanced, ...rest }) =>
+    Object.values(rest).filter((v) => v !== "").length + (priceMin !== "" || priceMax !== "" ? 1 : 0) + advanced,
+);
+
 /**
  * Map view: a List⇄Map toggle, hover sync between a card and its pin, and an optional
  * "search this area" bounding box. None of these reach the API on their own — `$view` and

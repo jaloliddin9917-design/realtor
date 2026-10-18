@@ -35,8 +35,8 @@ describe("PropertyPage", () => {
 
   it("renders header, owner, listings, duplicate note and timeline", () => {
     const { container } = mount(detail);
-    // the sidebar price card and listing l1's own price are both $450
-    expect(screen.getAllByText("$450")).toHaveLength(2);
+    // the sidebar price card, listing l1's own price and the phone-only CallBar all show $450
+    expect(screen.getAllByText("$450")).toHaveLength(3);
     // the sidebar's OwnerBadge and ContactsList's owner card both show the real, unmasked number
     expect(screen.getAllByText("+998 90 811 24 37")).toHaveLength(2);
     expect(screen.getByText("ishonch 0.8")).toBeInTheDocument();

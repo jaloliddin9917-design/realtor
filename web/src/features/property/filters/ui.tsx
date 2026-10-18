@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useUnit } from "effector-react";
-import { LayoutGrid, Map as MapIcon, SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $districts } from "@/entities/meta";
 import { $total } from "@/entities/property";
@@ -9,9 +10,10 @@ import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/shared/ui/sheet";
 import { Switch } from "@/shared/ui/switch";
 import {
-  $buildingType, $district, $hasPhotos, $notFirstFloor, $notTopFloor, $ownerOnly, $page, $pageCount, $priceMax, $priceMin, $q, $removed, $rooms, $sort, $source, $status, $view,
+  $activeFilterCount, $buildingType, $district, $hasPhotos, $notFirstFloor, $notTopFloor, $ownerOnly, $page, $pageCount, $priceMax, $priceMin, $q, $removed, $rooms, $sort, $source, $status, $view,
   buildingTypeToggled, districtToggled, filtersCleared, hasPhotosToggled, notFirstFloorToggled, notTopFloorToggled, ownerOnlyToggled, pageChanged, priceChanged, removedToggled, roomsToggled, searchChanged, sortChanged, sourceChanged, statusChanged, viewChanged,
 } from "./model";
 import { MoreFilters } from "./ui/MoreFilters";
@@ -43,7 +45,7 @@ function FilterSection({ label, className, children }: { label?: string; classNa
  * permanent sections here, matching the mockup's "Тип дома" / "Условия" groups; `MoreFilters`
  * keeps the rest (area, floor range, furnished, renovation, posted-within).
  */
-export function FilterBar() {
+export function FilterBar({ className, onShowResults }: { className?: string; onShowResults?: () => void } = {}) {
   const { t } = useTranslation();
   const [districts, district, rooms, priceMin, priceMax, status, source, ownerOnly, removed, q, buildingType, notFirstFloor, notTopFloor, hasPhotos, total] = useUnit([
     $districts, $district, $rooms, $priceMin, $priceMax, $status, $source, $ownerOnly, $removed, $q, $buildingType, $notFirstFloor, $notTopFloor, $hasPhotos, $total,
@@ -52,7 +54,7 @@ export function FilterBar() {
     districtToggled, roomsToggled, priceChanged, statusChanged, sourceChanged, ownerOnlyToggled, removedToggled, searchChanged, filtersCleared, buildingTypeToggled, notFirstFloorToggled, notTopFloorToggled, hasPhotosToggled,
   ]);
   return (
-    <div className="rounded-card border border-line bg-surface">
+    <div className={cn("rounded-card border border-line bg-surface", className)}>
       <div className="flex items-center justify-between gap-2 border-b border-line-soft px-4 py-3">
         <SlidersHorizontal className="size-4 text-muted-foreground" aria-hidden="true" />
         <Button type="button" variant="ghost" size="sm" onClick={() => onClear()}>{t("properties.filters.clear")}</Button>
@@ -132,15 +134,44 @@ export function FilterBar() {
 
       <div className="flex flex-col gap-2 p-4">
         <MoreFilters className="w-full justify-center" />
-        {/* Filters already apply live (debounced in ./model), so this isn't a real submit — it
-            jumps to the results column, which matters most on mobile where the rail (see
-            pages/properties/ui.tsx) stacks above it. Reuses `properties.count` rather than
-            inventing "Показать …" copy, since no such key exists in the catalogue. */}
-        <Button type="button" className="w-full" onClick={() => document.getElementById("properties-results")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+        {/* Filters already apply live (debounced in ./model), so this isn't a real submit: on
+            desktop it jumps to the results column; inside the phone sheet (`FilterSheet`) it
+            closes the sheet. Reuses `properties.count` for its label. */}
+        <Button type="button" className="w-full" onClick={() => (onShowResults ? onShowResults() : document.getElementById("properties-results")?.scrollIntoView({ behavior: "smooth", block: "start" }))}>
           {t("properties.count", { count: total })}
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Phones only (`lg:hidden`): the filter rail moves into a bottom sheet behind a "Filtrlar"
+ * button whose badge counts the active filters; the rail's own results button closes it. */
+function FilterSheet() {
+  const { t } = useTranslation();
+  const count = useUnit($activeFilterCount);
+  const [open, setOpen] = useState(false);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button type="button" variant="outline" className="h-11 gap-2 lg:hidden">
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          {t("properties.filters.title")}
+          {count > 0 && <span className="num inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">{count}</span>}
+        </Button>
+      </SheetTrigger>
+      <SheetContent aria-describedby={undefined}>
+        <SheetHeader>
+          <SheetTitle>{t("properties.filters.title")}</SheetTitle>
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon-lg" className="size-11" aria-label={t("app.close")}><X className="size-5" /></Button>
+          </SheetClose>
+        </SheetHeader>
+        <div className="overflow-y-auto">
+          <FilterBar className="rounded-none border-0" onShowResults={() => setOpen(false)} />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -151,16 +182,17 @@ export function ResultsBar() {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <b className="text-lg font-extrabold tracking-tight">{t("properties.count", { count: total })}</b>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+        <FilterSheet />
         <Select value={sort || "last_seen"} onValueChange={onSort}>
-          <SelectTrigger className="h-9 w-44" aria-label={t("properties.filters.sort")}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-11 min-w-0 flex-1 sm:w-44 sm:flex-none lg:h-9" aria-label={t("properties.filters.sort")}><SelectValue /></SelectTrigger>
           <SelectContent>{(["last_seen", "first_seen", "price_asc", "price_desc"] as const).map((s) => <SelectItem key={s} value={s}>{t(`properties.sort.${s}`)}</SelectItem>)}</SelectContent>
         </Select>
         {/* no group-level aria-label: there is no dedicated "view mode" i18n key, and each
             button's own aria-label ("List"/"Map") is already a clear accessible name on its own */}
         <div className="flex items-center gap-0.5 rounded-md border border-line bg-surface p-0.5" role="group">
-          <button type="button" aria-label={t("properties.map.list")} aria-pressed={view === "list"} className={cn("inline-flex size-8 items-center justify-center rounded text-muted-foreground", view === "list" ? "bg-accent text-accent-foreground" : "hover:bg-accent/50")} onClick={() => onViewChanged("list")}><LayoutGrid className="size-4" /></button>
-          <button type="button" aria-label={t("properties.map.map")} aria-pressed={view === "map"} className={cn("inline-flex size-8 items-center justify-center rounded text-muted-foreground", view === "map" ? "bg-accent text-accent-foreground" : "hover:bg-accent/50")} onClick={() => onViewChanged("map")}><MapIcon className="size-4" /></button>
+          <button type="button" aria-label={t("properties.map.list")} aria-pressed={view === "list"} className={cn("inline-flex size-10 items-center justify-center rounded text-muted-foreground lg:size-8", view === "list" ? "bg-accent text-accent-foreground" : "hover:bg-accent/50")} onClick={() => onViewChanged("list")}><LayoutGrid className="size-4" /></button>
+          <button type="button" aria-label={t("properties.map.map")} aria-pressed={view === "map"} className={cn("inline-flex size-10 items-center justify-center rounded text-muted-foreground lg:size-8", view === "map" ? "bg-accent text-accent-foreground" : "hover:bg-accent/50")} onClick={() => onViewChanged("map")}><MapIcon className="size-4" /></button>
         </div>
       </div>
     </div>

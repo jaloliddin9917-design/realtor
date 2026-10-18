@@ -5,7 +5,7 @@ import { $tokens, sessionRestored } from "@/entities/session";
 import { fetchPinsFx, fetchPropertiesFx } from "@/entities/property";
 import { i18n, i18nReady } from "@/shared/i18n";
 import { controls, router, routes } from "@/shared/router";
-import { $advancedCount, $bounds, $district, $hoveredId, $page, $pageCount, $q, $query, $rooms, $searchArea, $view, advancedReset, areaChanged, boundsChanged, buildingTypeToggled, districtToggled, filtersCleared, floorChanged, furnishedChanged, hasPhotosToggled, hovered, notFirstFloorToggled, notTopFloorToggled, pageChanged, postedWithinChanged, renovationToggled, roomsToggled, searchAreaToggled, searchChanged, viewChanged } from "./model";
+import { $activeFilterCount, $advancedCount, $bounds, $district, $hoveredId, $page, $pageCount, $q, $query, $rooms, $searchArea, $view, advancedReset, areaChanged, boundsChanged, buildingTypeToggled, districtToggled, filtersCleared, floorChanged, furnishedChanged, hasPhotosToggled, hovered, notFirstFloorToggled, notTopFloorToggled, ownerOnlyToggled, pageChanged, postedWithinChanged, priceChanged, renovationToggled, roomsToggled, searchAreaToggled, searchChanged, viewChanged } from "./model";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -307,5 +307,19 @@ describe("map view", () => {
     await allSettled(filtersCleared, { scope });
     expect(scope.getState($searchArea)).toBe("");
     expect(scope.getState($bounds)).toBeNull();
+  });
+});
+
+describe("$activeFilterCount", () => {
+  it("counts every filter that is set — a price range once, the dialog's own filters included", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, page: 1, page_size: 20 }), { status: 200, headers: { "content-type": "application/json" } })));
+    const scope = fork();
+    expect(scope.getState($activeFilterCount)).toBe(0);
+    await allSettled(districtToggled, { scope, params: "chilonzor" });
+    await allSettled(roomsToggled, { scope, params: "2" });
+    await allSettled(priceChanged, { scope, params: { min: "300", max: "800" } });
+    await allSettled(ownerOnlyToggled, { scope });
+    await allSettled(areaChanged, { scope, params: { min: "40", max: "" } });
+    expect(scope.getState($activeFilterCount)).toBe(5);
   });
 });

@@ -13,7 +13,8 @@ import { routes } from "@/shared/router";
 const pill = (className: string) => cn("inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold leading-none", className);
 
 /**
- * The OLX-style card grid — the sole rendering of the properties list now, at every width
+ * The OLX-style card grid — photo-top cards from `sm:` up, a compact photo-left row on phones
+ * (~4–5 per screen); the sole rendering of the properties list now, at every width
  * (see `pages/properties`; `PropertyTable`'s dense columns are retired). `className` lets a
  * caller override the responsive column count — used by the map view's narrower cards column,
  * which stays single-column regardless of viewport width.
@@ -33,9 +34,9 @@ export function PropertyCardList({ rows, className }: { rows: PropertyRow[]; cla
             key={row.id}
             to={routes.property}
             params={{ id: row.id }}
-            className="flex flex-col overflow-hidden rounded-card border border-line bg-surface text-ink transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+            className="flex flex-row gap-3 overflow-hidden rounded-card border border-line bg-surface p-2 text-ink transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg sm:flex-col sm:gap-0 sm:p-0"
           >
-            <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-surface-soft">
+            <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg bg-surface-soft sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none">
               {row.photo_url
                 ? <img src={row.photo_url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
                 : <div className="absolute inset-0 flex items-center justify-center text-muted-foreground"><ImageOff className="size-8" aria-hidden="true" /></div>}
@@ -46,11 +47,11 @@ export function PropertyCardList({ rows, className }: { rows: PropertyRow[]; cla
                   this is presence-only, unlike the mockup's fake per-card number */}
               {row.photo_url && <span aria-hidden="true" className="absolute bottom-2 right-2 rounded-full bg-ink/70 p-1.5 text-white"><Camera className="size-3.5" /></span>}
             </div>
-            <div className="flex flex-1 flex-col gap-1.5 p-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 sm:gap-1.5 sm:p-3">
               <div className="flex flex-wrap items-baseline gap-x-1.5">
-                <span className="num text-xl font-extrabold tracking-tight text-price">{formatUsdFromMinor(row.price_usd_min_minor)}</span>
+                <span className="num text-lg font-extrabold tracking-tight text-price sm:text-xl">{formatUsdFromMinor(row.price_usd_min_minor)}</span>
                 <span className="text-xs font-semibold text-muted-foreground">{t("property.perMonth")}</span>
-                {approxUzs && <span className="num ml-auto text-xs font-medium text-muted-foreground">{approxUzs}</span>}
+                {approxUzs && <span className="num ml-auto hidden text-xs font-medium text-muted-foreground sm:inline">{approxUzs}</span>}
               </div>
               <PropertyTitle row={row} />
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">

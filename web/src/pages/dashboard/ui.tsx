@@ -2,7 +2,6 @@ import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
 import { $agentsToday } from "@/entities/agent";
 import { $dashboardLoaded, $dashboardPending, $dashboardStats } from "@/entities/dashboard";
-import { LanguageSwitch } from "@/features/i18n/switch-language";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
 import { AgentsCard } from "./ui/AgentsCard";
@@ -31,7 +30,7 @@ export function DashboardPage() {
   const { vacant, toCheck, newListings, botReplies } = stats;
   const replies = botReplies.vacant + botReplies.submitted + botReplies.unclear;
   return (
-    <AppLayout title={t("nav.dashboard")} actions={<LanguageSwitch />}>
+    <AppLayout title={t("nav.dashboard")}>
       {pending && !loaded ? (
         <DashboardSkeleton />
       ) : (

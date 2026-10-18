@@ -24,7 +24,7 @@ export function ComparePanel() {
   const [current, index, pairs, thresholds, select] = useUnit([$current, $index, $pairs, $thresholds, pairSelected]);
   if (!current) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <div id="duplicates-compare" className="flex scroll-mt-4 flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-surface p-3.5">
         <div>
           <h2 className="text-base font-semibold">{t("duplicates.heading")}</h2>
@@ -51,7 +51,10 @@ export function ComparePanel() {
         </div>
       </div>
 
-      <DecisionButtons />
+      {/* Phones: stuck above the tab bar while the pair is reviewed; flows normally from `lg:` up. */}
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-surface px-4 py-3 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
+        <DecisionButtons />
+      </div>
     </div>
   );
 }

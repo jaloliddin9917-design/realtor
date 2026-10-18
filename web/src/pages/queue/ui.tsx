@@ -3,7 +3,6 @@ import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
 import { $items, $queuePending, type QueueItem } from "@/entities/queue";
 import { $user } from "@/entities/session";
-import { LanguageSwitch } from "@/features/i18n/switch-language";
 import { cn } from "@/shared/lib";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
@@ -39,7 +38,7 @@ export function QueuePage() {
   const visible = visibleFor(tab, items);
 
   return (
-    <AppLayout title={t("nav.queue")} actions={<LanguageSwitch />}>
+    <AppLayout title={t("nav.queue")}>
       <div className="flex flex-col gap-0.5">
         <h2 className="text-xl font-extrabold tracking-tight">{t("queue.heading")}</h2>
         <p className="text-sm text-muted-foreground">{t("queue.dateAgent", { date: headerDate(i18n.language), agent: user?.name ?? "" })}</p>

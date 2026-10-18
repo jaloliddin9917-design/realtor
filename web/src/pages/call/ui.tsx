@@ -1,11 +1,10 @@
 import { useEffect } from "react";
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $items, $queuePending, type OwnerClassification } from "@/entities/queue";
 import { formReset, LogResultForm } from "@/features/call/log-result";
-import { LanguageSwitch } from "@/features/i18n/switch-language";
 import { classificationKey, districtKey } from "@/shared/i18n";
 import { cn, formatPhone } from "@/shared/lib";
 import { routes } from "@/shared/router";
@@ -32,8 +31,8 @@ export function CallPage() {
   const title = item ? t(districtKey(item.district)) : t("call.back");
 
   return (
-    <AppLayout title={title} actions={<LanguageSwitch />}>
-      <Link to={routes.queue} className="inline-flex items-center gap-1 text-sm text-primary"><ArrowLeft className="size-4" />{t("call.back")}</Link>
+    <AppLayout title={title} bottomNav={false}>
+      <Link to={routes.queue} className="inline-flex min-h-11 items-center gap-1 text-sm text-primary lg:min-h-0"><ArrowLeft className="size-4" />{t("call.back")}</Link>
       {pending && !item ? (
         <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Skeleton className="h-96 rounded-card" />
@@ -48,7 +47,9 @@ export function CallPage() {
             <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t("call.result.title")}</span>
               <div className="flex items-center gap-2">
-                <span className="num font-mono">{item.owner.phone ? formatPhone(item.owner.phone) : "—"}</span>
+                {item.owner.phone
+                  ? <a href={`tel:${item.owner.phone}`} className="num inline-flex min-h-11 items-center gap-2 font-mono text-primary lg:min-h-0"><Phone className="size-4" aria-hidden="true" />{formatPhone(item.owner.phone)}</a>
+                  : <span className="num font-mono">—</span>}
                 <span className={cn("inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold", CLASSIFICATION_STYLES[item.owner.classification])}>
                   {t(classificationKey(item.owner.classification))}
                 </span>

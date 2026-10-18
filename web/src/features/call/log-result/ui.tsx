@@ -87,8 +87,10 @@ export function LogResultForm({ queueItemId }: { queueItemId: string }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Button size="lg" disabled={!outcome || pending} onClick={() => submit({ queueItemId })}>
+      {/* Phones: stuck to the bottom of AppLayout's scrolling section (this page has no tab bar),
+          edge to edge via negative margins; from `lg:` up it flows in the form as before. */}
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-1.5 border-t border-line bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+        <Button size="lg" className="h-12 lg:h-10" disabled={!outcome || pending} onClick={() => submit({ queueItemId })}>
           {t("call.save", { status: statusLabel })}
         </Button>
         <p className="text-center text-xs text-muted-foreground">{t("call.saveFootnote")}</p>

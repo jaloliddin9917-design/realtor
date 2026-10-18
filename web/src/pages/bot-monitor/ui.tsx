@@ -1,7 +1,6 @@
 import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
 import { $botPending, $rows } from "@/entities/bot";
-import { LanguageSwitch } from "@/features/i18n/switch-language";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
 import { ChannelCards } from "./ui/ChannelCards";
@@ -12,7 +11,7 @@ export function BotMonitorPage() {
   const { t } = useTranslation();
   const [pending, rows] = useUnit([$botPending, $rows]);
   return (
-    <AppLayout title={t("nav.bot")} actions={<LanguageSwitch />}>
+    <AppLayout title={t("nav.bot")}>
       {pending && rows.length === 0 ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2">

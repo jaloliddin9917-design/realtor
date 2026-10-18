@@ -52,4 +52,15 @@ describe("DuplicatesPage", () => {
     await userEvent.click(screen.getByText("0.71"));
     expect(screen.getByText(`2 / ${MOCK_PAIRS.length}`)).toBeInTheDocument();
   });
+
+  it("reads the comparison before the review list, and folds the list behind a toggle on phones", async () => {
+    mount();
+    const comparison = screen.getByRole("heading", { name: "Bu ikki e'lon bitta uymi?" });
+    const list = screen.getByRole("heading", { name: "Ko'rib chiqish navbati" });
+    expect(comparison.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: "Ko'rib chiqish navbati" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
 });

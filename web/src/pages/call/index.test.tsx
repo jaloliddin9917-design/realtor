@@ -65,6 +65,12 @@ describe("CallPage", () => {
     expect(screen.getByText(/Saqlash — holat:/)).toBeInTheDocument();
   });
 
+  it("makes the owner's number tappable to call again, and drops the tab bar for its own save bar", async () => {
+    await mount("/queue/1042");
+    expect(screen.getByRole("link", { name: "+998 90 811 24 37" })).toHaveAttribute("href", "tel:+998908112437");
+    expect(screen.queryByRole("navigation", { name: "Bo'limlar" })).not.toBeInTheDocument();
+  });
+
   it("hides the so'm line rather than show a fake rate when $meta or $meta.fx hasn't loaded", async () => {
     await mount("/queue/1042", null);
     expect(screen.getByText("$450")).toBeInTheDocument();
