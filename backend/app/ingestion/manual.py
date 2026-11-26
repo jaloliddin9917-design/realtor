@@ -16,6 +16,7 @@ from app.ingestion.parse import normalize_phone
 from app.ingestion.pipeline import IngestResult, ingest_payload
 from app.modules.dedupe.config import DedupeConfig
 from app.modules.listings.models import RawListing, Source
+from app.modules.listings.schemas import DealType, PropertyType
 from app.modules.listings.service import SeenWindow
 
 if TYPE_CHECKING:  # the registry imports this module; import it for typing only
@@ -70,6 +71,8 @@ class ManualListingForm(BaseModel):
     area_sqm: float | None = None
     district: str | None = None
     phone: str | None = None
+    property_type: PropertyType = "apartment"
+    deal_type: DealType = "rent"
 
 
 def form_payload(
@@ -103,14 +106,30 @@ async def ensure_manual_source(session: AsyncSession) -> Source:
     return source
 
 
-async def pick_source(session: AsyncSession, kind: str) -> Source | None:
+async def pick_source(
+    session: AsyncSession,
+    kind: str,
+    property_type: str | None = None,
+    deal_type: str | None = None,
+) -> Source | None:
+    """The enabled source of `kind` that crawls this segment — so its crawl later updates the
+    same raw row instead of storing a duplicate — else the oldest enabled one. A source whose
+    config names no segment crawls rent apartments (`olx-rent`, the original source)."""
     stmt = (
         select(Source)
         .where(Source.kind == kind, Source.enabled.is_(True))
         .order_by(Source.created_at)
-        .limit(1)
     )
-    return (await session.execute(stmt)).scalar_one_or_none()
+    sources = list((await session.execute(stmt)).scalars().all())
+    wanted = (property_type or "apartment", deal_type or "rent")
+    for source in sources:
+        crawls = (
+            source.config.get("property_type", "apartment"),
+            source.config.get("deal_type", "rent"),
+        )
+        if crawls == wanted:
+            return source
+    return sources[0] if sources else None
 
 
 async def _with_raw(session: AsyncSession, result: IngestResult) -> IngestResult:
@@ -140,7 +159,10 @@ async def ingest_url(
         raise InvalidListingUrl(f"unsupported url: {url}")
     adapter: Any = registry.get(kind)
     payload = await adapter.fetch_by_url(url)
-    source = await pick_source(session, kind) or await ensure_manual_source(session)
+    structured = payload.structured or {}
+    source = await pick_source(
+        session, kind, structured.get("property_type"), structured.get("deal_type")
+    ) or await ensure_manual_source(session)
     # Attributed to the crawled source (so a later crawl of the same ad updates this row
     # instead of storing a duplicate) but marked `manual`: the crawler never walked it,
     # so the removal sweep must not count it as missed until a crawl actually reaches it.

@@ -23,7 +23,7 @@ function RecheckRow({ item }: { item: RecheckItem }) {
       <span className={cn("w-[3px] flex-none self-stretch rounded-full", urgencyStripe(item))} aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13px] font-semibold">
-          {t(districtKey(item.district))}, {item.place} · {t("properties.rooms", { count: item.rooms })}
+          {t(districtKey(item.district))}, {item.place}{item.rooms > 0 && <> · {t("properties.rooms", { count: item.rooms })}</>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
           <span className={cn(overdue && "font-semibold text-status-inactive")}>{t("dashboard.recheck.confirmedAgo", { days: item.confirmedDaysAgo })}</span>

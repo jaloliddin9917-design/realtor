@@ -61,7 +61,15 @@ async def find_candidates(session: AsyncSession, listing: Listing) -> list[Prope
     stmt = (
         select(Property)
         .join(Listing, Listing.property_id == Property.id)
-        .where(or_(*conditions), Listing.id != listing.id, Listing.property_id.is_not(None))
+        .where(
+            or_(*conditions),
+            Listing.id != listing.id,
+            Listing.property_id.is_not(None),
+            # never across segments: the same flat for rent and for sale stays two properties,
+            # and an agency's shared phone must not pull its offices into an apartment's review
+            Property.property_type == listing.property_type,
+            Property.deal_type == listing.deal_type,
+        )
         .distinct()
         .order_by(Property.last_seen_at.desc(), Property.id)
         .limit(MAX_CANDIDATES)

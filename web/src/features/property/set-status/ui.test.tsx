@@ -8,7 +8,7 @@ import { StatusButtons } from "./ui";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const property: Pick<PropertyDetail, "id" | "status"> = { id: "p1", status: "active" };
+const property: Pick<PropertyDetail, "id" | "status" | "deal_type"> = { id: "p1", status: "active", deal_type: "rent" };
 
 describe("StatusButtons", () => {
   beforeAll(() => i18nReady);

@@ -1,15 +1,17 @@
-import { useState } from "react";
 import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
-import { $items, $queuePending, type QueueItem } from "@/entities/queue";
+import { $counts, $dealFilter, $items, $queuePending, $scope, $typeFilter, dealFilterChanged, fetchMoreFx, moreRequested, scopeChanged, typeFilterChanged, type QueueDealFilter, type QueueScope, type QueueTypeFilter } from "@/entities/queue";
 import { $user } from "@/entities/session";
+import { dealKey, propertyTypeKey } from "@/shared/i18n";
 import { cn } from "@/shared/lib";
+import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
 import { QueueCard } from "./ui/QueueCard";
 
-type Tab = "today" | "retry" | "all";
-const TAB_KEYS: Record<Tab, string> = { today: "queue.tabs.today", retry: "queue.tabs.retry", all: "queue.tabs.all" };
+const TAB_KEYS: Record<QueueScope, string> = { today: "queue.tabs.today", retry: "queue.tabs.retry", all: "queue.tabs.all" };
+const DEALS: QueueDealFilter[] = ["all", "rent", "sale"];
+const TYPES: QueueTypeFilter[] = ["all", "apartment", "house", "commercial"];
 const DATE_LOCALES: Record<string, string> = { uz: "uz-Latn-UZ", ru: "ru-RU" };
 
 /** "Shanba, 29-avgust" — the current date (Asia/Tashkent), localized. Purely decorative, so it
@@ -19,23 +21,14 @@ function headerDate(locale: string): string {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
-function visibleFor(tab: Tab, items: QueueItem[]): QueueItem[] {
-  if (tab === "retry") return items.filter((i) => i.state.kind === "retry");
-  if (tab === "today") return items.filter((i) => i.state.kind !== "retry");
-  return items;
-}
-
+/**
+ * The agent's board: a tab and a segment, both applied by the server (the queue holds tens of
+ * thousands of items), one page at a time with "Yana ko'rsatish" for the next.
+ */
 export function QueuePage() {
   const { t, i18n } = useTranslation();
-  const [items, user, pending] = useUnit([$items, $user, $queuePending]);
-  const [tab, setTab] = useState<Tab>("today");
-
-  const counts: Record<Tab, number> = {
-    today: items.filter((i) => i.state.kind !== "retry").length,
-    retry: items.filter((i) => i.state.kind === "retry").length,
-    all: items.length,
-  };
-  const visible = visibleFor(tab, items);
+  const [items, counts, scope, deal, type, user, pending, morePending] = useUnit([$items, $counts, $scope, $dealFilter, $typeFilter, $user, $queuePending, fetchMoreFx.pending]);
+  const [onScope, onDeal, onType, onMore] = useUnit([scopeChanged, dealFilterChanged, typeFilterChanged, moreRequested]);
 
   return (
     <AppLayout title={t("nav.queue")}>
@@ -45,35 +38,56 @@ export function QueuePage() {
       </div>
 
       <div className="flex flex-wrap gap-2" role="tablist">
-        {(Object.keys(TAB_KEYS) as Tab[]).map((key) => (
+        {(Object.keys(TAB_KEYS) as QueueScope[]).map((key) => (
           <button
             key={key}
             type="button"
             role="tab"
-            aria-selected={tab === key}
+            aria-selected={scope === key}
             aria-label={`${t(TAB_KEYS[key])} · ${counts[key]}`}
-            onClick={() => setTab(key)}
+            onClick={() => onScope(key)}
             className={cn(
               "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors",
-              tab === key ? "border-primary bg-primary text-primary-foreground" : "border-line bg-surface text-muted-foreground hover:bg-surface-soft",
+              scope === key ? "border-primary bg-primary text-primary-foreground" : "border-line bg-surface text-muted-foreground hover:bg-surface-soft",
             )}
           >
             {t(TAB_KEYS[key])}
-            <span className={cn("num rounded-full px-2 py-0.5 text-[11px]", tab === key ? "bg-primary-foreground/20 text-primary-foreground" : "bg-surface-soft text-muted-foreground")}>{counts[key]}</span>
+            <span className={cn("num rounded-full px-2 py-0.5 text-[11px]", scope === key ? "bg-primary-foreground/20 text-primary-foreground" : "bg-surface-soft text-muted-foreground")}>{counts[key]}</span>
           </button>
         ))}
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div role="group" aria-label={t("properties.filters.deal")} className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1 sm:w-80">
+          {DEALS.map((d) => (
+            <button key={d} type="button" aria-pressed={deal === d} onClick={() => onDeal(d)} className={cn("h-9 rounded-lg text-sm", deal === d ? "bg-accent font-bold text-accent-foreground" : "font-semibold text-muted-foreground")}>
+              {t(dealKey(d))}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label={t("properties.filters.type")} className="flex flex-wrap gap-2">
+          {TYPES.map((k) => (
+            <button key={k} type="button" aria-pressed={type === k} onClick={() => onType(k)} className={cn("inline-flex h-9 items-center rounded-full border px-3.5 text-sm", type === k ? "border-primary bg-accent font-bold text-accent-foreground" : "border-line bg-surface font-medium")}>
+              {t(propertyTypeKey(k))}
+            </button>
+          ))}
+        </div>
       </div>
 
       {pending && items.length === 0 ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-card" />)}
         </div>
-      ) : visible.length === 0 ? (
+      ) : items.length === 0 ? (
         <p className="p-6 text-center text-muted-foreground">{t("app.empty")}</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((item) => <QueueCard key={item.id} item={item} />)}
+          {items.map((item) => <QueueCard key={item.id} item={item} />)}
         </div>
+      )}
+
+      {items.length > 0 && items.length < counts[scope] && (
+        <Button type="button" variant="outline" className="self-center" disabled={morePending} onClick={() => onMore()}>{t("properties.loadMore")}</Button>
       )}
     </AppLayout>
   );

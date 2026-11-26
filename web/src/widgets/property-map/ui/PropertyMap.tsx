@@ -3,7 +3,7 @@ import { useUnit } from "effector-react";
 import { ImageOff, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $meta } from "@/entities/meta";
-import { $pins, $pinsPending, StatusPill, type Pin } from "@/entities/property";
+import { $pins, $pinsPending, pricePerSqm, propertyFacts, StatusPill, type Pin } from "@/entities/property";
 import { $bounds, $hoveredId, $searchArea, boundsChanged, searchAreaToggled } from "@/features/property/filters";
 import { districtKey } from "@/shared/i18n";
 import { formatMoney, formatUsdFromMinor } from "@/shared/lib";
@@ -34,13 +34,8 @@ export function PropertyMap() {
   const [onSearchAreaToggled, onBoundsChanged, navigateToProperty] = useUnit([searchAreaToggled, boundsChanged, routes.property.navigate]);
   const fx = meta?.fx ?? null;
 
-  /** "2 rooms · floor 3/9 · 54 m²" — whichever of those the pin actually has. */
-  const pinAttrs = (pin: Pin) =>
-    [
-      pin.rooms !== null ? t("properties.rooms", { count: pin.rooms }) : null,
-      pin.floor !== null && pin.total_floors !== null ? t("properties.floor", { floor: pin.floor, total: pin.total_floors }) : null,
-      pin.area_sqm !== null ? t("properties.area", { area: Math.round(pin.area_sqm) }) : null,
-    ].filter(Boolean).join(" · ");
+  /** The pin's facts line — the same per-type wording as the cards. */
+  const pinAttrs = (pin: Pin) => propertyFacts(pin, t, i18n.language).join(" · ");
 
   const points: MapPoint[] = useMemo(
     () => pins.map((p) => ({ id: p.id, lat: p.latitude, lon: p.longitude, label: formatUsdFromMinor(p.price_usd_min_minor) })),
@@ -78,6 +73,7 @@ export function PropertyMap() {
               const approxUzs = fx && pin.price_usd_min_minor !== null
                 ? t("call.approxSum", { amount: formatMoney(pin.price_usd_min_minor * Number(fx.usd_uzs), "UZS", i18n.language) })
                 : null;
+              const perSqm = pricePerSqm(pin, pin.price_usd_min_minor, t);
               const attrs = pinAttrs(pin);
               return (
                 <div className="w-60 overflow-hidden rounded-card border border-line bg-surface shadow-lg">
@@ -97,13 +93,15 @@ export function PropertyMap() {
                   <div className="flex flex-col gap-1.5 p-3">
                     <div className="flex flex-wrap items-baseline gap-x-1.5">
                       <span className="num text-lg font-extrabold tracking-tight text-price">{formatUsdFromMinor(pin.price_usd_min_minor)}</span>
-                      <span className="text-xs font-semibold text-muted-foreground">{t("property.perMonth")}</span>
+                      {pin.deal_type === "sale"
+                        ? perSqm && <span className="num text-xs font-semibold text-muted-foreground">{perSqm}</span>
+                        : <span className="text-xs font-semibold text-muted-foreground">{t("property.perMonth")}</span>}
                       {approxUzs && <span className="num ml-auto text-xs font-medium text-muted-foreground">{approxUzs}</span>}
                     </div>
                     {attrs && <div className="text-xs text-muted-foreground">{attrs}</div>}
                     <div className="truncate text-xs text-muted-foreground">{pin.district ? t(districtKey(pin.district)) : pin.location_label}</div>
                     <div className="mt-1 flex items-center justify-between gap-2">
-                      <StatusPill status={pin.status} />
+                      <StatusPill status={pin.status} deal={pin.deal_type} />
                       <Button size="sm" onClick={() => navigateToProperty({ params: { id: pin.id }, query: {} })}>
                         {t("properties.map.open")}
                       </Button>
@@ -145,7 +143,7 @@ export function PropertyMap() {
                             <span className="num block text-sm font-bold text-price">{formatUsdFromMinor(pin.price_usd_min_minor)}</span>
                             <span className="block truncate text-xs text-muted-foreground">{pinAttrs(pin)}</span>
                           </span>
-                          <StatusPill status={pin.status} />
+                          <StatusPill status={pin.status} deal={pin.deal_type} />
                         </button>
                       </li>
                     ))}

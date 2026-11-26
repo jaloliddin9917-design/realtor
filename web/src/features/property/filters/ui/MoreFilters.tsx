@@ -9,8 +9,8 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import {
-  $advancedCount, $areaMax, $areaMin, $floorMax, $floorMin, $furnished, $postedWithin, $renovation,
-  advancedReset, areaChanged, floorChanged, furnishedChanged, postedWithinChanged, renovationToggled,
+  $advancedCount, $areaMax, $areaMin, $floorMax, $floorMin, $furnished, $postedWithin, $renovation, $type,
+  advancedReset, areaChanged, filtersFor, floorChanged, furnishedChanged, postedWithinChanged, renovationToggled,
 } from "../model";
 
 /** Static — not backend-driven meta like districts — so the kinds the UI offers are fixed here. */
@@ -30,6 +30,7 @@ const has = (csv: string, key: string) => csv.split(",").includes(key);
  */
 export function MoreFilters({ className }: { className?: string } = {}) {
   const { t } = useTranslation();
+  const applies = filtersFor(useUnit($type));
   const [areaMin, areaMax, floorMin, floorMax, furnished, renovation, postedWithin, count] = useUnit([
     $areaMin, $areaMax, $floorMin, $floorMax, $furnished, $renovation, $postedWithin, $advancedCount,
   ]);
@@ -55,24 +56,28 @@ export function MoreFilters({ className }: { className?: string } = {}) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <Input className="w-24" inputMode="numeric" placeholder={t("properties.filters.floorMin")} value={floorMin} onChange={(e) => onFloor({ min: e.target.value, max: floorMax })} aria-label={t("properties.filters.floorMin")} />
-              <Input className="w-24" inputMode="numeric" placeholder={t("properties.filters.floorMax")} value={floorMax} onChange={(e) => onFloor({ min: floorMin, max: e.target.value })} aria-label={t("properties.filters.floorMax")} />
+          {applies.floors && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <Input className="w-24" inputMode="numeric" placeholder={t("properties.filters.floorMin")} value={floorMin} onChange={(e) => onFloor({ min: e.target.value, max: floorMax })} aria-label={t("properties.filters.floorMin")} />
+                <Input className="w-24" inputMode="numeric" placeholder={t("properties.filters.floorMax")} value={floorMax} onChange={(e) => onFloor({ min: floorMin, max: e.target.value })} aria-label={t("properties.filters.floorMax")} />
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="furnished">{t("properties.filters.furnished")}</Label>
-            <Select value={furnished || "any"} onValueChange={(v) => onFurnished(v === "any" ? "" : v)}>
-              <SelectTrigger id="furnished" className="h-8 w-full" aria-label={t("properties.filters.furnished")}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="any">{t("properties.filters.all")}</SelectItem>
-                <SelectItem value="1">{t("property.yes")}</SelectItem>
-                <SelectItem value="0">{t("property.no")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {applies.furnished && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="furnished">{t("properties.filters.furnished")}</Label>
+              <Select value={furnished || "any"} onValueChange={(v) => onFurnished(v === "any" ? "" : v)}>
+                <SelectTrigger id="furnished" className="h-8 w-full" aria-label={t("properties.filters.furnished")}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="any">{t("properties.filters.all")}</SelectItem>
+                  <SelectItem value="1">{t("property.yes")}</SelectItem>
+                  <SelectItem value="0">{t("property.no")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <Label>{t("properties.filters.renovation")}</Label>

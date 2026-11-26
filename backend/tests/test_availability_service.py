@@ -11,8 +11,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.problems import ApiError
 from app.ingestion.parse import parse_text
 from app.modules.availability.models import PropertyCheck
-from app.modules.availability.query import LOCK_HOURS, RECHECK_DAYS, RETRY_HOURS, TAKEN_RECHECK_DAYS
-from app.modules.availability.schemas import CallConditionsIn, CallLogIn, NextCheckIn
+from app.modules.availability.query import (
+    LOCK_HOURS,
+    RECHECK_DAYS,
+    RETRY_HOURS,
+    TAKEN_RECHECK_DAYS,
+    queue_counts,
+)
+from app.modules.availability.schemas import (
+    CallConditionsIn,
+    CallLogIn,
+    NextCheckIn,
+    QueueCountsOut,
+)
 from app.modules.availability.service import build_queue, log_check, release, take
 from app.modules.contacts.models import Contact
 from app.modules.identity.models import User
@@ -562,3 +573,99 @@ async def test_log_check_then_last_activity_shows_agent_and_uz_label(db: AsyncSe
     assert item is not None
     assert item.last_activity.text.startswith("Aziz — ")
     assert item.last_activity.at == NOW
+
+
+# --- build_queue: segment, paging, counts ---------------------------------------------------
+
+
+async def test_queue_items_carry_the_segment_and_speak_of_a_sale(db: AsyncSession) -> None:
+    a = await make_agent(db, "Aziz")
+    p = await make_property(db, status="active", first_seen=NOW - timedelta(days=5))
+    p.property_type, p.deal_type, p.land_area_sotix, p.subtypes = "house", "sale", 6.0, ["house"]
+    await db.flush()
+    await log_check(
+        db,
+        p.id,
+        a,
+        _body("still_available", next_check=NextCheckIn(choice="date", date=NOW)),
+        NOW,
+    )
+    item = by_id(await build_queue(db, a, "all", NOW), p.id)
+    assert item is not None
+    assert (item.property_type, item.deal_type, item.subtypes) == ("house", "sale", ["house"])
+    assert item.land_area_sotix == 6.0 and item.market is None
+    assert item.last_activity.text == "Aziz — sotuvda ekan"
+
+
+async def test_a_sale_taken_reads_sold(db: AsyncSession) -> None:
+    a = await make_agent(db, "Aziz")
+    p = await make_property(db, first_seen=NOW - timedelta(days=5))
+    p.deal_type = "sale"
+    await db.flush()
+    await log_check(
+        db, p.id, a, _body("taken", next_check=NextCheckIn(choice="date", date=NOW)), NOW
+    )
+    item = by_id(await build_queue(db, a, "all", NOW), p.id)
+    assert item is not None
+    assert item.last_activity.text == "Aziz — sotilgan"
+
+
+async def test_my_claims_come_first_then_the_longest_due(db: AsyncSession) -> None:
+    a = await make_agent(db, "Aziz")
+    old = await make_property(db, first_seen=NOW - timedelta(days=9))
+    mine = await make_property(
+        db,
+        first_seen=NOW - timedelta(days=3),
+        assigned_agent_id=a.id,
+        assignment_expires_at=NOW + timedelta(hours=2),
+    )
+    b = await make_agent(db, "Bekzod")
+    theirs = await make_property(
+        db,
+        first_seen=NOW - timedelta(days=12),
+        assigned_agent_id=b.id,
+        assignment_expires_at=NOW + timedelta(hours=2),
+    )
+    ids = [i.property_id for i in await build_queue(db, a, "all", NOW)]
+    assert ids.index(mine.id) < ids.index(old.id)
+    assert ids.index(mine.id) < ids.index(theirs.id)  # theirs is due longer, mine still leads
+
+
+async def test_a_page_is_limited_and_the_counts_follow_the_segment(db: AsyncSession) -> None:
+    a = await make_agent(db, "Aziz")
+    flats = [await make_property(db, first_seen=NOW - timedelta(days=5 + n)) for n in range(3)]
+    house = await make_property(db, first_seen=NOW - timedelta(days=5))
+    house.property_type, house.deal_type = "house", "sale"
+    retry_p = await make_property(
+        db, last_checked_at=NOW - timedelta(hours=2), next_check_at=NOW - timedelta(hours=1)
+    )
+    await add_check(db, retry_p, a, "call_back", created_at=NOW - timedelta(hours=2))
+    await db.flush()
+
+    first = await build_queue(db, a, "today", NOW, limit=2)
+    second = await build_queue(db, a, "today", NOW, limit=2, offset=2)
+    assert [i.property_id for i in first] == [flats[2].id, flats[1].id]  # longest due first
+    assert {i.property_id for i in second} == {flats[0].id, house.id}
+
+    assert await queue_counts(db, NOW) == QueueCountsOut(today=4, retry=1, all=5)
+    assert await queue_counts(db, NOW, deal="sale") == QueueCountsOut(today=1, retry=0, all=1)
+    assert await queue_counts(db, NOW, property_type="apartment") == QueueCountsOut(
+        today=3, retry=1, all=4
+    )
+    houses = await build_queue(db, a, "all", NOW, deal="sale", property_type="house")
+    assert [i.property_id for i in houses] == [house.id]
+
+
+async def test_a_retry_someone_holds_is_todays_work_not_a_retry(db: AsyncSession) -> None:
+    a = await make_agent(db, "Aziz")
+    held = await make_property(
+        db,
+        last_checked_at=NOW - timedelta(hours=2),
+        next_check_at=NOW - timedelta(hours=1),
+        assigned_agent_id=a.id,
+        assignment_expires_at=NOW + timedelta(hours=2),
+    )
+    await add_check(db, held, a, "no_answer", created_at=NOW - timedelta(hours=2))
+    assert by_id(await build_queue(db, a, "today", NOW), held.id) is not None
+    assert by_id(await build_queue(db, a, "retry", NOW), held.id) is None
+    assert await queue_counts(db, NOW) == QueueCountsOut(today=1, retry=0, all=1)

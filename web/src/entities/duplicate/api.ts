@@ -15,10 +15,10 @@ export interface DuplicateListingSide {
   /** The ad's own heading, verbatim — source content, not app copy. */
   title: string;
   priceUsdMinor: number | null;
-  rooms: number;
-  floor: number;
-  totalFloors: number;
-  areaSqm: number;
+  rooms: number | null;
+  floor: number | null;
+  totalFloors: number | null;
+  areaSqm: number | null;
   district: string;
   /** The ad's own description, verbatim. */
   description: string;
@@ -30,6 +30,11 @@ export interface DuplicateListingSide {
   homesCount?: number;
   /** Ready-to-use photo URLs. */
   photos: string[];
+  propertyType: Schemas["DuplicateSideOut"]["property_type"];
+  dealType: Schemas["DuplicateSideOut"]["deal_type"];
+  subtypes: string[];
+  landAreaSotix: number | null;
+  market: string | null;
 }
 
 export interface ScoreBreakdownItem {
@@ -68,12 +73,18 @@ const photo = (pair: string, side: "a" | "b", n: number): string => `/mock/photo
  * never needed: d3.b has no probable owner at all, d4.a has no photos, and d5.b is a manually
  * added listing whose contact isn't phone-kind (classification known, phone still "").
  */
+/** Every mock side is a rent apartment — the segment these fixtures were written for. */
+const RENT_APARTMENT: Pick<DuplicateListingSide, "propertyType" | "dealType" | "subtypes" | "landAreaSotix" | "market"> = {
+  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null,
+};
+
 export const MOCK_PAIRS: DuplicatePair[] = [
   {
     id: "d1",
     score: 0.65,
     createdAt: hoursAgo(3),
     a: {
+      ...RENT_APARTMENT,
       sourceKind: "olx", sourceLabel: "OLX.uz", postedAt: daysAgo(17),
       title: "Chilonzor, Qatortol, 2-xonali kvartira, egasidan",
       priceUsdMinor: 45000, rooms: 2, floor: 3, totalFloors: 9, areaSqm: 54, district: "chilonzor",
@@ -82,6 +93,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
       photos: [photo("d1", "a", 1), photo("d1", "a", 2), photo("d1", "a", 3)],
     },
     b: {
+      ...RENT_APARTMENT,
       sourceKind: "telegram", sourceLabel: "Telegram @toshkent_ijara", postedAt: daysAgo(15),
       title: "Chilonzor Qatortol 2 xona 3/9 55 m² 480$",
       priceUsdMinor: 48000, rooms: 2, floor: 3, totalFloors: 9, areaSqm: 55, district: "chilonzor",
@@ -103,6 +115,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
     score: 0.71,
     createdAt: hoursAgo(3),
     a: {
+      ...RENT_APARTMENT,
       sourceKind: "olx", sourceLabel: "OLX.uz", postedAt: daysAgo(19),
       title: "Yunusobod, 4-kvartal, 3-xonali, uzoq muddatga",
       priceUsdMinor: 52000, rooms: 3, floor: 4, totalFloors: 9, areaSqm: 60, district: "yunusobod",
@@ -111,6 +124,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
       photos: [photo("d2", "a", 1), photo("d2", "a", 2), photo("d2", "a", 3), photo("d2", "a", 4)],
     },
     b: {
+      ...RENT_APARTMENT,
       sourceKind: "olx", sourceLabel: "OLX.uz", postedAt: daysAgo(18),
       title: "3-xonali kvartira Yunusobod tumani 4-kvartal",
       priceUsdMinor: 54000, rooms: 3, floor: 4, totalFloors: 9, areaSqm: 62, district: "yunusobod",
@@ -132,6 +146,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
     score: 0.58,
     createdAt: hoursAgo(5),
     a: {
+      ...RENT_APARTMENT,
       sourceKind: "telegram", sourceLabel: "Telegram @arenda_uz", postedAt: daysAgo(9),
       title: "Sergeli, Sputnik massivi, 2 xona ijaraga",
       priceUsdMinor: 34000, rooms: 2, floor: 2, totalFloors: 5, areaSqm: 45, district: "sergeli",
@@ -141,6 +156,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
     },
     // No probable owner at all — tests the null-owner path (phone "", classification "unknown", no homesCount).
     b: {
+      ...RENT_APARTMENT,
       sourceKind: "olx", sourceLabel: "OLX.uz", postedAt: daysAgo(7),
       title: "2-xonali, Sergeli tumani, Sputnik",
       priceUsdMinor: 36000, rooms: 2, floor: 2, totalFloors: 5, areaSqm: 44, district: "sergeli",
@@ -163,6 +179,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
     createdAt: hoursAgo(30),
     // No photos at all — tests the empty-photo-grid fallback.
     a: {
+      ...RENT_APARTMENT,
       sourceKind: "telegram", sourceLabel: "Telegram @toshkent_ijara", postedAt: daysAgo(5),
       title: "Yakkasaroy, Bobur ko'chasi, 2 xonali",
       priceUsdMinor: 30000, rooms: 2, floor: 5, totalFloors: 9, areaSqm: 40, district: "yakkasaroy",
@@ -171,6 +188,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
       photos: [],
     },
     b: {
+      ...RENT_APARTMENT,
       sourceKind: "telegram", sourceLabel: "Telegram @arenda_uz", postedAt: daysAgo(4),
       title: "2 xona Yakkasaroy tumani, Bobur",
       priceUsdMinor: 31000, rooms: 2, floor: 5, totalFloors: 9, areaSqm: 41, district: "yakkasaroy",
@@ -192,6 +210,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
     score: 0.52,
     createdAt: hoursAgo(26),
     a: {
+      ...RENT_APARTMENT,
       sourceKind: "olx", sourceLabel: "OLX.uz", postedAt: daysAgo(6),
       title: "Mirobod, Oybek metrosi yaqinida, 3-xonali",
       priceUsdMinor: 42000, rooms: 3, floor: 1, totalFloors: 4, areaSqm: 65, district: "mirobod",
@@ -202,6 +221,7 @@ export const MOCK_PAIRS: DuplicatePair[] = [
     // A manually added listing whose contact is known to be an agent but isn't phone-kind, and
     // whose home count isn't known — tests an owner that exists but carries partial data.
     b: {
+      ...RENT_APARTMENT,
       sourceKind: "manual", sourceLabel: "Qo'lda qo'shilgan", postedAt: daysAgo(4),
       title: "3 xonali kvartira Mirobod, Oybek",
       priceUsdMinor: 45000, rooms: 3, floor: 1, totalFloors: 4, areaSqm: 63, district: "mirobod",
@@ -253,16 +273,36 @@ function mapSide(s: DuplicateSideOut): DuplicateListingSide {
     postedAt: s.posted_at,
     title: s.title,
     priceUsdMinor: s.price.usd_minor,
-    rooms: s.rooms ?? 0,
-    floor: s.floor ?? 0,
-    totalFloors: s.total_floors ?? 0,
-    areaSqm: s.area_sqm ?? 0,
+    rooms: s.rooms,
+    floor: s.floor,
+    totalFloors: s.total_floors,
+    areaSqm: s.area_sqm,
     district: s.district ?? "",
     description: s.description,
     phone: s.owner?.phone ?? "",
     classification: s.owner?.classification ?? "unknown",
     homesCount: s.owner?.home_count ?? undefined,
     photos: s.photos,
+    propertyType: s.property_type,
+    dealType: s.deal_type,
+    subtypes: s.subtypes,
+    landAreaSotix: s.land_area_sotix,
+    market: s.market,
+  };
+}
+
+/** The side's facts in the shape `propertyFacts` (entities/property) reads. */
+export function factsOf(side: DuplicateListingSide) {
+  return {
+    property_type: side.propertyType,
+    deal_type: side.dealType,
+    rooms: side.rooms,
+    floor: side.floor,
+    total_floors: side.totalFloors,
+    area_sqm: side.areaSqm,
+    land_area_sotix: side.landAreaSotix,
+    subtypes: side.subtypes,
+    market: side.market,
   };
 }
 

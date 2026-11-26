@@ -127,6 +127,10 @@ async def process_raw(
     parsed = parse_text(
         payload.text, sender_username=payload.sender_username, structured=payload.structured
     )
+    # A payload that does not say its segment (Telegram, a pasted ad outside the six OLX
+    # categories) takes its source's; persist_parsed falls back to a rent apartment after that.
+    parsed.property_type = parsed.property_type or source.config.get("property_type")
+    parsed.deal_type = parsed.deal_type or source.config.get("deal_type")
     listing = await persist_parsed(
         session,
         raw,

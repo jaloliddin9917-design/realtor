@@ -908,6 +908,14 @@
             ],
             "title": "Area Sqm"
           },
+          "deal_type": {
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -942,6 +950,28 @@
               }
             ],
             "title": "Floor"
+          },
+          "land_area_sotix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Area Sotix"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
           },
           "owner": {
             "anyOf": [
@@ -987,6 +1017,15 @@
             ],
             "title": "Property Id"
           },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
           "rooms": {
             "anyOf": [
               {
@@ -1000,6 +1039,13 @@
           },
           "source": {
             "$ref": "#/components/schemas/SourceRef"
+          },
+          "subtypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subtypes",
+            "type": "array"
           },
           "title": {
             "title": "Title",
@@ -1045,7 +1091,12 @@
           "posted_at",
           "first_seen_at",
           "owner",
-          "photos"
+          "photos",
+          "property_type",
+          "deal_type",
+          "land_area_sotix",
+          "subtypes",
+          "market"
         ],
         "title": "DuplicateSideOut",
         "type": "object"
@@ -1913,6 +1964,14 @@
             ],
             "title": "Area Sqm"
           },
+          "deal_type": {
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
+          },
           "district": {
             "anyOf": [
               {
@@ -1940,6 +1999,17 @@
             "title": "Id",
             "type": "string"
           },
+          "land_area_sotix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Area Sotix"
+          },
           "latitude": {
             "title": "Latitude",
             "type": "number"
@@ -1958,6 +2028,17 @@
           "longitude": {
             "title": "Longitude",
             "type": "number"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
           },
           "photo_url": {
             "anyOf": [
@@ -1980,6 +2061,15 @@
               }
             ],
             "title": "Price Usd Min Minor"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
           },
           "rooms": {
             "anyOf": [
@@ -2004,6 +2094,13 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "subtypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subtypes",
+            "type": "array"
           },
           "total_floors": {
             "anyOf": [
@@ -2030,7 +2127,12 @@
           "floor",
           "total_floors",
           "photo_url",
-          "location_label"
+          "location_label",
+          "property_type",
+          "deal_type",
+          "land_area_sotix",
+          "subtypes",
+          "market"
         ],
         "title": "PinOut",
         "type": "object"
@@ -2138,6 +2240,14 @@
             ],
             "title": "Building Type"
           },
+          "deal_type": {
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
+          },
           "district": {
             "anyOf": [
               {
@@ -2187,6 +2297,17 @@
               }
             ],
             "title": "Is Furnished"
+          },
+          "land_area_sotix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Area Sotix"
           },
           "last_seen_at": {
             "format": "date-time",
@@ -2258,6 +2379,17 @@
             ],
             "title": "Longitude"
           },
+          "market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
+          },
           "needs_recheck": {
             "title": "Needs Recheck",
             "type": "boolean"
@@ -2293,6 +2425,15 @@
                 "type": "null"
               }
             ]
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
           },
           "renovation": {
             "anyOf": [
@@ -2341,6 +2482,13 @@
               "$ref": "#/components/schemas/StatusEventOut"
             },
             "title": "Status Events",
+            "type": "array"
+          },
+          "subtypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subtypes",
             "type": "array"
           },
           "total_floors": {
@@ -2392,6 +2540,11 @@
           "probable_owner",
           "photo_url",
           "last_status_event",
+          "property_type",
+          "deal_type",
+          "land_area_sotix",
+          "subtypes",
+          "market",
           "listings",
           "status_events",
           "duplicates"
@@ -2416,6 +2569,13 @@
             "title": "Page Size",
             "type": "integer"
           },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentCount"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -2425,7 +2585,8 @@
           "items",
           "total",
           "page",
-          "page_size"
+          "page_size",
+          "segments"
         ],
         "title": "PropertyPage",
         "type": "object"
@@ -2453,6 +2614,14 @@
               }
             ],
             "title": "Building Type"
+          },
+          "deal_type": {
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
           },
           "district": {
             "anyOf": [
@@ -2496,6 +2665,17 @@
               }
             ],
             "title": "Is Furnished"
+          },
+          "land_area_sotix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Area Sotix"
           },
           "last_seen_at": {
             "format": "date-time",
@@ -2560,6 +2740,17 @@
             ],
             "title": "Longitude"
           },
+          "market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
+          },
           "needs_recheck": {
             "title": "Needs Recheck",
             "type": "boolean"
@@ -2595,6 +2786,15 @@
                 "type": "null"
               }
             ]
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
           },
           "renovation": {
             "anyOf": [
@@ -2637,6 +2837,13 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "subtypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subtypes",
+            "type": "array"
           },
           "total_floors": {
             "anyOf": [
@@ -2686,9 +2893,38 @@
           "source_kinds",
           "probable_owner",
           "photo_url",
-          "last_status_event"
+          "last_status_event",
+          "property_type",
+          "deal_type",
+          "land_area_sotix",
+          "subtypes",
+          "market"
         ],
         "title": "PropertyRow",
+        "type": "object"
+      },
+      "QueueCountsOut": {
+        "description": "How many items each tab holds under the requested segment.",
+        "properties": {
+          "all": {
+            "title": "All",
+            "type": "integer"
+          },
+          "retry": {
+            "title": "Retry",
+            "type": "integer"
+          },
+          "today": {
+            "title": "Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "today",
+          "retry",
+          "all"
+        ],
+        "title": "QueueCountsOut",
         "type": "object"
       },
       "QueueItemOut": {
@@ -2706,6 +2942,14 @@
           },
           "availability": {
             "$ref": "#/components/schemas/AvailabilityOut"
+          },
+          "deal_type": {
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
           },
           "district": {
             "anyOf": [
@@ -2733,8 +2977,30 @@
             "title": "Id",
             "type": "string"
           },
+          "land_area_sotix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Area Sotix"
+          },
           "last_activity": {
             "$ref": "#/components/schemas/LastActivityOut"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
           },
           "owner": {
             "$ref": "#/components/schemas/QueueOwnerOut"
@@ -2746,6 +3012,15 @@
           "property_id": {
             "format": "uuid",
             "title": "Property Id",
+            "type": "string"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
             "type": "string"
           },
           "rooms": {
@@ -2775,6 +3050,13 @@
             "title": "Sub Area",
             "type": "string"
           },
+          "subtypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subtypes",
+            "type": "array"
+          },
           "total_floors": {
             "anyOf": [
               {
@@ -2801,7 +3083,12 @@
           "owner",
           "last_activity",
           "state",
-          "source"
+          "source",
+          "property_type",
+          "deal_type",
+          "land_area_sotix",
+          "subtypes",
+          "market"
         ],
         "title": "QueueItemOut",
         "type": "object"
@@ -2839,6 +3126,26 @@
           "home_count"
         ],
         "title": "QueueOwnerOut",
+        "type": "object"
+      },
+      "QueuePageOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/QueueCountsOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "counts"
+        ],
+        "title": "QueuePageOut",
         "type": "object"
       },
       "QueueStateOut": {
@@ -3049,6 +3356,29 @@
           "sms_per_day"
         ],
         "title": "RulesOut",
+        "type": "object"
+      },
+      "SegmentCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "property_type",
+          "count"
+        ],
+        "title": "SegmentCount",
         "type": "object"
       },
       "SourceCreateIn": {
@@ -4331,6 +4661,45 @@
         "parameters": [
           {
             "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "last_seen",
+              "enum": [
+                "last_seen",
+                "first_seen",
+                "price_asc",
+                "price_desc"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
             "name": "district",
             "required": false,
             "schema": {
@@ -4736,41 +5105,102 @@
           },
           {
             "in": "query",
-            "name": "sort",
+            "name": "deal",
             "required": false,
             "schema": {
-              "default": "last_seen",
-              "enum": [
-                "last_seen",
-                "first_seen",
-                "price_asc",
-                "price_desc"
+              "anyOf": [
+                {
+                  "enum": [
+                    "rent",
+                    "sale"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
               ],
-              "title": "Sort",
-              "type": "string"
+              "title": "Deal"
             }
           },
           {
             "in": "query",
-            "name": "page",
+            "name": "property_type",
             "required": false,
             "schema": {
-              "default": 1,
-              "minimum": 1,
-              "title": "Page",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "enum": [
+                    "apartment",
+                    "house",
+                    "commercial"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Property Type"
             }
           },
           {
+            "description": "sotix",
             "in": "query",
-            "name": "page_size",
+            "name": "land_min",
             "required": false,
             "schema": {
-              "default": 20,
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Page Size",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "sotix",
+              "title": "Land Min"
+            }
+          },
+          {
+            "description": "sotix",
+            "in": "query",
+            "name": "land_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "sotix",
+              "title": "Land Max"
+            }
+          },
+          {
+            "description": "any of these kinds",
+            "in": "query",
+            "name": "subtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "any of these kinds",
+              "title": "Subtype"
             }
           }
         ],
@@ -4870,6 +5300,7 @@
             }
           },
           {
+            "description": "whole USD",
             "in": "query",
             "name": "price_min",
             "required": false,
@@ -4883,10 +5314,12 @@
                   "type": "null"
                 }
               ],
+              "description": "whole USD",
               "title": "Price Min"
             }
           },
           {
+            "description": "whole USD",
             "in": "query",
             "name": "price_max",
             "required": false,
@@ -4900,6 +5333,7 @@
                   "type": "null"
                 }
               ],
+              "description": "whole USD",
               "title": "Price Max"
             }
           },
@@ -4959,30 +5393,15 @@
             }
           },
           {
+            "description": "include properties removed at the source",
             "in": "query",
             "name": "removed",
             "required": false,
             "schema": {
               "default": false,
+              "description": "include properties removed at the source",
               "title": "Removed",
               "type": "boolean"
-            }
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 200,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Q"
             }
           },
           {
@@ -5228,6 +5647,123 @@
                 }
               ],
               "title": "Max Lon"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "rent",
+                    "sale"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Deal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "property_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "apartment",
+                    "house",
+                    "commercial"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Property Type"
+            }
+          },
+          {
+            "description": "sotix",
+            "in": "query",
+            "name": "land_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "sotix",
+              "title": "Land Min"
+            }
+          },
+          {
+            "description": "sotix",
+            "in": "query",
+            "name": "land_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "sotix",
+              "title": "Land Max"
+            }
+          },
+          {
+            "description": "any of these kinds",
+            "in": "query",
+            "name": "subtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "any of these kinds",
+              "title": "Subtype"
             }
           }
         ],
@@ -5560,6 +6096,70 @@
               "title": "Scope",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "deal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "rent",
+                    "sale"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Deal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "property_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "apartment",
+                    "house",
+                    "commercial"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Property Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -5567,11 +6167,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/QueueItemOut"
-                  },
-                  "title": "Response Get Queue Api V1 Queue Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/QueuePageOut"
                 }
               }
             },

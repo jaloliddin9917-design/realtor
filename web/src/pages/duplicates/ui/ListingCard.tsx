@@ -1,6 +1,7 @@
 import { Image as ImageIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { Classification, DuplicateListingSide } from "@/entities/duplicate";
+import { factsOf, type Classification, type DuplicateListingSide } from "@/entities/duplicate";
+import { propertyFacts } from "@/entities/property";
 import { classificationKey } from "@/shared/i18n";
 import { cn, formatDate, formatPhone, formatUsdFromMinor } from "@/shared/lib";
 
@@ -45,7 +46,9 @@ export function ListingCard({ label, listing }: { label: "A" | "B"; listing: Dup
       )}
       <div className="text-sm font-medium">{listing.title}</div>
       <div className="text-sm">
-        <span className="num font-semibold">{formatUsdFromMinor(listing.priceUsdMinor)}</span> · {t("properties.rooms", { count: listing.rooms })} · {listing.floor}/{listing.totalFloors} · {t("properties.area", { area: listing.areaSqm })}
+        <span className="num font-semibold">{formatUsdFromMinor(listing.priceUsdMinor)}</span>
+        {" · "}
+        {propertyFacts(factsOf(listing), t, i18n.language).join(" · ")}
       </div>
       <p className="text-xs text-muted-foreground">{listing.description}</p>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2.5">

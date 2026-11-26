@@ -114,6 +114,11 @@ async def persist_parsed(
     listing.renovation = parsed.renovation
     listing.year_built = parsed.year_built
     listing.attributes = parsed.attributes
+    listing.property_type = parsed.property_type or "apartment"
+    listing.deal_type = parsed.deal_type or "rent"
+    listing.land_area_sotix = parsed.land_area_sotix
+    listing.subtypes = list(parsed.subtypes)
+    listing.market = parsed.market
     listing.posted_at = posted_at
     if seen:
         listing.last_seen_at = now

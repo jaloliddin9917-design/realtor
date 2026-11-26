@@ -63,7 +63,7 @@ async def test_queue_lists_due_items(
     prop = await seed_due_property(db)
     r = await client.get("/api/v1/queue", headers=auth_headers(settings, agent))
     assert r.status_code == 200, r.text
-    items = r.json()
+    items = r.json()["items"]
     row = next(i for i in items if i["property_id"] == str(prop.id))
     assert row["id"] == str(prop.id)
     assert row["district"] == "chilonzor" and row["price_usd"] == 450
@@ -179,3 +179,31 @@ async def test_call_log_bad_outcome_422(
         headers=auth_headers(settings, agent),
     )
     assert r.status_code == 422 and r.json()["code"] == "validation_error"
+
+
+async def test_queue_is_paged_and_counted(
+    client: httpx.AsyncClient, settings: Settings, agent: User, db: AsyncSession
+) -> None:
+    await seed_due_property(db)
+    await seed_due_property(db)
+    h = auth_headers(settings, agent)
+    r = await client.get("/api/v1/queue", params={"limit": 1}, headers=h)
+    assert r.status_code == 200, r.text
+    assert len(r.json()["items"]) == 1
+    assert r.json()["counts"] == {"today": 2, "retry": 0, "all": 2}
+    sale = await client.get("/api/v1/queue", params={"deal": "sale"}, headers=h)
+    assert sale.json() == {"items": [], "counts": {"today": 0, "retry": 0, "all": 0}}
+    retry = await client.get("/api/v1/queue", params={"scope": "retry"}, headers=h)
+    assert retry.json()["items"] == []
+    houses = await client.get("/api/v1/queue", params={"property_type": "house"}, headers=h)
+    assert houses.json()["items"] == []
+    first = (await client.get("/api/v1/queue", params={"limit": 1, "offset": 0}, headers=h)).json()[
+        "items"
+    ]
+    second = (
+        await client.get("/api/v1/queue", params={"limit": 1, "offset": 1}, headers=h)
+    ).json()["items"]
+    assert len(first) == len(second) == 1
+    assert first[0]["property_id"] != second[0]["property_id"]
+    too_many = await client.get("/api/v1/queue", params={"limit": 1000}, headers=h)
+    assert too_many.status_code == 422

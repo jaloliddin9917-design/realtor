@@ -125,6 +125,8 @@ def test_ad_to_payload_maps_structured_fields() -> None:
     assert p.posted_at == datetime.fromisoformat("2026-08-28T00:55:10+05:00")
     assert p.structured == {
         "title": ad["title"],
+        "property_type": "apartment",
+        "deal_type": "rent",
         "price_amount_minor": 55000,
         "price_currency": "USD",
         "rooms": 2,

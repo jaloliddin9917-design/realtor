@@ -7,11 +7,12 @@ the web as an unmodelled string.
 """
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from typing import Any, cast
 
-from sqlalchemy import Select, func, literal_column, or_, select
+from sqlalchemy import Select, String, func, literal, literal_column, or_, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, defer, selectinload
 
@@ -20,7 +21,7 @@ from app.modules.contacts.models import Contact
 from app.modules.contacts.service import contacts_for_listing
 from app.modules.dedupe.models import DedupeReview
 from app.modules.listings.models import Listing, ListingPhoto, RawListing, Source
-from app.modules.listings.schemas import SourceKind
+from app.modules.listings.schemas import PROPERTY_TYPES, DealType, PropertyType, SourceKind
 from app.modules.properties.models import Property, PropertyStatusEvent
 from app.modules.properties.schemas import (
     ContactClassification,
@@ -34,6 +35,7 @@ from app.modules.properties.schemas import (
     PropertyDetail,
     PropertyRow,
     PropertyStatus,
+    SegmentCount,
     SortKey,
     SourceRef,
     StatusEventOut,
@@ -64,6 +66,11 @@ class PropertyFilters:
     has_photos: bool = False
     bbox: tuple[float, float, float, float] | None = None
     q: str | None = None
+    deal: DealType | None = None
+    property_type: PropertyType | None = None
+    land_min: float | None = None  # sotix
+    land_max: float | None = None
+    subtype: list[str] = field(default_factory=list)  # any of these kinds
     sort: SortKey = "last_seen"
     page: int = 1
     page_size: int = 20
@@ -104,59 +111,13 @@ def _first_photo() -> Any:
     )
 
 
-def select_rows(f: PropertyFilters, *, count: bool) -> Select[Any]:
-    """Property rows with listing count, source kinds, probable owner, last status event and
-    first photo key — or just `count(*)` over the same filters."""
-    stats = (
-        select(
-            Listing.property_id.label("pid"),
-            func.count(Listing.id).label("listing_count"),
-            func.array_agg(Source.kind.distinct()).label("source_kinds"),
-        )
-        .join(RawListing, RawListing.id == Listing.raw_listing_id)
-        .join(Source, Source.id == RawListing.source_id)
-        .where(Listing.property_id.is_not(None))
-        .group_by(Listing.property_id)
-        .subquery("stats")
-    )
-    last_event = (
-        select(
-            PropertyStatusEvent.property_id.label("pid"),
-            func.max(PropertyStatusEvent.id).label("event_id"),
-        )
-        .group_by(PropertyStatusEvent.property_id)
-        .subquery("last_event")
-    )
-    # A property always has >=1 listing in M0 — a listing is attached to exactly one
-    # property, once (dedupe.service.assign short-circuits to the existing property for
-    # a listing that already has one), and is never deleted or moved afterwards — so the
-    # inner join to `stats` below can never drop a property row; that's by design.
-    stmt: Select[Any]
-    if count:
-        stmt = (
-            select(func.count(Property.id))
-            .select_from(Property)
-            .join(stats, stats.c.pid == Property.id)
-        )
-        if f.owner_only:
-            stmt = stmt.outerjoin(Owner, Owner.id == Property.probable_owner_contact_id)
-    else:
-        stmt = (
-            select(
-                Property,
-                stats.c.listing_count,
-                stats.c.source_kinds,
-                Owner,
-                PropertyStatusEvent,
-                _first_photo().label("photo_key"),
-            )
-            .options(defer(Property.search_vector))
-            .select_from(Property)
-            .join(stats, stats.c.pid == Property.id)
-            .outerjoin(Owner, Owner.id == Property.probable_owner_contact_id)
-            .outerjoin(last_event, last_event.c.pid == Property.id)
-            .outerjoin(PropertyStatusEvent, PropertyStatusEvent.id == last_event.c.event_id)
-        )
+def _filtered(stmt: Select[Any], f: PropertyFilters) -> Select[Any]:
+    """`stmt` narrowed by every filter in `f` — shared by the rows, their count and the
+    per-type counts. `owner_only` filters on `Owner`, so the caller must have joined it."""
+    if f.deal is not None:
+        stmt = stmt.where(Property.deal_type == f.deal)
+    if f.property_type is not None:
+        stmt = stmt.where(Property.property_type == f.property_type)
     if f.district:
         stmt = stmt.where(Property.district.in_(f.district))
     if f.rooms:
@@ -228,7 +189,79 @@ def select_rows(f: PropertyFilters, *, count: bool) -> Select[Any]:
             Property.longitude >= min_lon,
             Property.longitude <= max_lon,
         )
+    if f.land_min is not None:
+        stmt = stmt.where(Property.land_area_sotix >= f.land_min)
+    if f.land_max is not None:
+        stmt = stmt.where(Property.land_area_sotix <= f.land_max)
+    if f.subtype:
+        # `&&` (overlap) against a varchar[] literal: a text[] would not match the column type
+        stmt = stmt.where(Property.subtypes.op("&&")(literal(f.subtype, type_=ARRAY(String(24)))))
     return stmt
+
+
+def select_rows(f: PropertyFilters, *, count: bool) -> Select[Any]:
+    """Property rows with listing count, source kinds, probable owner, last status event and
+    first photo key — or just `count(*)` over the same filters."""
+    stats = (
+        select(
+            Listing.property_id.label("pid"),
+            func.count(Listing.id).label("listing_count"),
+            func.array_agg(Source.kind.distinct()).label("source_kinds"),
+        )
+        .join(RawListing, RawListing.id == Listing.raw_listing_id)
+        .join(Source, Source.id == RawListing.source_id)
+        .where(Listing.property_id.is_not(None))
+        .group_by(Listing.property_id)
+        .subquery("stats")
+    )
+    last_event = (
+        select(
+            PropertyStatusEvent.property_id.label("pid"),
+            func.max(PropertyStatusEvent.id).label("event_id"),
+        )
+        .group_by(PropertyStatusEvent.property_id)
+        .subquery("last_event")
+    )
+    # A property always has >=1 listing in M0 — a listing is attached to exactly one
+    # property, once (dedupe.service.assign short-circuits to the existing property for
+    # a listing that already has one), and is never deleted or moved afterwards — so the
+    # inner join to `stats` below can never drop a property row; that's by design.
+    stmt: Select[Any]
+    if count:
+        stmt = (
+            select(func.count(Property.id))
+            .select_from(Property)
+            .join(stats, stats.c.pid == Property.id)
+        )
+        if f.owner_only:
+            stmt = stmt.outerjoin(Owner, Owner.id == Property.probable_owner_contact_id)
+    else:
+        stmt = (
+            select(
+                Property,
+                stats.c.listing_count,
+                stats.c.source_kinds,
+                Owner,
+                PropertyStatusEvent,
+                _first_photo().label("photo_key"),
+            )
+            .options(defer(Property.search_vector))
+            .select_from(Property)
+            .join(stats, stats.c.pid == Property.id)
+            .outerjoin(Owner, Owner.id == Property.probable_owner_contact_id)
+            .outerjoin(last_event, last_event.c.pid == Property.id)
+            .outerjoin(PropertyStatusEvent, PropertyStatusEvent.id == last_event.c.event_id)
+        )
+    return _filtered(stmt, f)
+
+
+def select_segments(f: PropertyFilters) -> Select[Any]:
+    """How many properties each type has under `f`'s other filters — so switching type never
+    lands on a surprise empty list."""
+    stmt = select(Property.property_type, func.count(Property.id)).select_from(Property)
+    if f.owner_only:
+        stmt = stmt.outerjoin(Owner, Owner.id == Property.probable_owner_contact_id)
+    return _filtered(stmt, replace(f, property_type=None)).group_by(Property.property_type)
 
 
 def event_out(event: PropertyStatusEvent | None) -> StatusEventOut | None:
@@ -293,12 +326,17 @@ def row_from(
         probable_owner=_owner_out(owner, prop.owner_confidence),
         photo_url=first_photo_url,
         last_status_event=event_out(event),
+        property_type=cast(PropertyType, prop.property_type),
+        deal_type=cast(DealType, prop.deal_type),
+        land_area_sotix=prop.land_area_sotix,
+        subtypes=list(prop.subtypes),
+        market=prop.market,
     )
 
 
 async def list_properties(
     session: AsyncSession, f: PropertyFilters
-) -> tuple[list[PropertyRow], int]:
+) -> tuple[list[PropertyRow], int, list[SegmentCount]]:
     total = (await session.execute(select_rows(f, count=True))).scalar_one()
     stmt = (
         select_rows(f, count=False)
@@ -307,7 +345,14 @@ async def list_properties(
         .limit(f.page_size)
     )
     rows = (await session.execute(stmt)).all()
-    return [row_from(*row) for row in rows], int(total)
+    segments = sorted(
+        (
+            SegmentCount(property_type=cast(PropertyType, ptype), count=int(n))
+            for ptype, n in (await session.execute(select_segments(f))).all()
+        ),
+        key=lambda s: PROPERTY_TYPES.index(s.property_type),
+    )
+    return [row_from(*row) for row in rows], int(total), segments
 
 
 async def list_pins(session: AsyncSession, f: PropertyFilters, *, cap: int = 2000) -> list[PinOut]:
@@ -333,6 +378,11 @@ async def list_pins(session: AsyncSession, f: PropertyFilters, *, cap: int = 200
             total_floors=prop.total_floors,
             photo_url=first_photo_url,
             location_label=prop.location_label,
+            property_type=cast(PropertyType, prop.property_type),
+            deal_type=cast(DealType, prop.deal_type),
+            land_area_sotix=prop.land_area_sotix,
+            subtypes=list(prop.subtypes),
+            market=prop.market,
         )
         for (prop, _listing_count, _source_kinds, _owner, _event, first_photo_url) in rows
     ]

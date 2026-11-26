@@ -9,7 +9,7 @@ import { router } from "@/shared/router";
 import { PropertyPage } from "./index";
 
 const detail = {
-  id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false,
+  id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [] as string[], market: null,
   first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 2, source_kinds: ["olx", "telegram"],
   probable_owner: { contact_id: "c1", kind: "phone", identifier: "+998908112437", display_name: null, classification: "owner", agency_score: 0.1, confidence: 0.8 },
   photo_url: "/api/v1/photos/l1/0.jpg", last_status_event: null,
@@ -51,7 +51,7 @@ describe("PropertyPage", () => {
     expect(screen.getAllByRole("img")[0]).toHaveAttribute("src", "/api/v1/photos/l1/0.jpg");
     const imgs = container.querySelectorAll("img");
     expect(imgs).toHaveLength(3);
-    expect(imgs[0]).toHaveAttribute("alt", "Uy rasmi");
+    expect(imgs[0]).toHaveAttribute("alt", "Obyekt rasmi");
     expect(imgs[1]).toHaveAttribute("alt", "");
     expect(imgs[2]).toHaveAttribute("alt", "");
   });
@@ -67,7 +67,7 @@ describe("PropertyPage", () => {
 
   it("says so when the property is not there", () => {
     mount(null);
-    expect(screen.getByText("Uy topilmadi")).toBeInTheDocument();
+    expect(screen.getByText("Obyekt topilmadi")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nofaol" })).not.toBeInTheDocument();
   });
 
@@ -76,14 +76,20 @@ describe("PropertyPage", () => {
     const four = { ...detail, listings: [{ ...l0, photos: [0, 1, 2, 3].map((n) => ({ position: n, url: `/api/v1/photos/l1/${n}.jpg`, width: 300, height: 200 })) }, detail.listings[1]!] } as PropertyDetail;
     mount(four);
     // picking the third thumbnail makes it the main photo...
-    await userEvent.click(screen.getByRole("button", { name: "Uy rasmi 3" }));
+    await userEvent.click(screen.getByRole("button", { name: "Obyekt rasmi 3" }));
     // ...and clicking the main photo opens the lightbox at that same position. (The corner
     // expand button shares the "open gallery" label, so target the main image by its alt text.)
-    await userEvent.click(screen.getByAltText("Uy rasmi"));
+    await userEvent.click(screen.getByAltText("Obyekt rasmi"));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("3 / 4")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Keyingi rasm" }));
     expect(dialog.getByText("4 / 4")).toBeInTheDocument();
   });
 
+  it("leads back to the list of the property's own segment", () => {
+    mount({ ...detail, property_type: "house", deal_type: "sale" } as PropertyDetail);
+    // the sidebar's nav link is called "Obyektlar" too — the back link is the one with a query
+    const hrefs = screen.getAllByRole("link", { name: "Obyektlar" }).map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/properties?deal=sale&type=house");
+  });
 });

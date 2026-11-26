@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from app.modules.listings.schemas import SourceKind
+from app.modules.listings.schemas import DealType, PropertyType, SourceKind
 
 SortKey = Literal["last_seen", "first_seen", "price_asc", "price_desc"]
 PropertyStatus = Literal["new", "active", "inactive"]
@@ -65,6 +65,16 @@ class PropertyRow(BaseModel):
     probable_owner: OwnerOut | None
     photo_url: str | None
     last_status_event: StatusEventOut | None
+    property_type: PropertyType
+    deal_type: DealType
+    land_area_sotix: float | None
+    subtypes: list[str]
+    market: str | None
+
+
+class SegmentCount(BaseModel):
+    property_type: PropertyType
+    count: int
 
 
 class PropertyPage(BaseModel):
@@ -72,6 +82,8 @@ class PropertyPage(BaseModel):
     total: int
     page: int
     page_size: int
+    # properties per type under the same filters minus the type itself — the type chips' counts
+    segments: list[SegmentCount]
 
 
 class PinOut(BaseModel):
@@ -88,6 +100,11 @@ class PinOut(BaseModel):
     total_floors: int | None
     photo_url: str | None
     location_label: str | None
+    property_type: PropertyType
+    deal_type: DealType
+    land_area_sotix: float | None
+    subtypes: list[str]
+    market: str | None
 
 
 class PhotoOut(BaseModel):

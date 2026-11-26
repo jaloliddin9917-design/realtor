@@ -13,6 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.modules.listings.schemas import DealType, PropertyType
 from app.modules.properties.schemas import ContactClassification, PriceOut, SourceRef
 
 # The per-signal contributions dedupe.scoring writes into DedupeReview.breakdown, in the
@@ -63,6 +64,11 @@ class DuplicateSideOut(BaseModel):
     first_seen_at: datetime
     owner: DuplicateOwnerOut | None
     photos: list[str]
+    property_type: PropertyType
+    deal_type: DealType
+    land_area_sotix: float | None
+    subtypes: list[str]
+    market: str | None
 
 
 class DuplicatePairOut(BaseModel):

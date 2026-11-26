@@ -5,7 +5,7 @@ import { ContactsList } from "./ContactsList";
 
 const base = {
   id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54,
-  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false,
+  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
   first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"],
   probable_owner: { contact_id: "c1", kind: "phone", identifier: "+998908112437", display_name: null, classification: "owner", agency_score: 0.1, confidence: 0.8 },
   photo_url: null, last_status_event: null,

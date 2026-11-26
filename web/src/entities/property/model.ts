@@ -12,6 +12,8 @@ export const fetchPinsFx = createEffect(fetchPins);
 export const $page = createStore<PropertyPage | null>(null).on(fetchPropertiesFx.doneData, (_, p) => p);
 export const $rows = $page.map((p) => p?.items ?? []);
 export const $total = $page.map((p) => p?.total ?? 0);
+/** Properties per type under the current filters minus the type — the counts on the type chips. */
+export const $segments = $page.map((p) => p?.segments ?? []);
 export const $listPending = fetchPropertiesFx.pending;
 
 /** Lightweight rows for the map view — same query as the list, minus sort/paging. */

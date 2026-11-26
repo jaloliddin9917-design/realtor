@@ -18,7 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, IdMixin, TimestampMixin
@@ -133,6 +133,21 @@ class Listing(IdMixin, TimestampMixin, Base):
     attributes: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
+    # The segment (spec 2026-10-18-listing-types) and its type-specific facts.
+    property_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="apartment", server_default="apartment"
+    )  # apartment | house | commercial
+    deal_type: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="rent", server_default="rent"
+    )  # rent | sale
+    land_area_sotix: Mapped[float | None] = mapped_column(Float)  # a house's plot, in sotix
+    # a house's kind (house | cottage | part | dacha | townhouse) or a commercial ad's premise
+    # kinds (OLX lets sellers tick several)
+    subtypes: Mapped[list[str]] = mapped_column(
+        ARRAY(String(24)), nullable=False, default=list, server_default=text("'{}'")
+    )
+    # apartment sale: new_building | secondary
+    market: Mapped[str | None] = mapped_column(String(16))
 
     raw: Mapped[RawListing] = relationship()
     photos: Mapped[list["ListingPhoto"]] = relationship(

@@ -347,3 +347,18 @@ async def test_decide_bad_decision_422(
         headers=auth_headers(settings, agent),
     )
     assert r.status_code == 422 and r.json()["code"] == "validation_error"
+
+
+async def test_pair_sides_carry_their_segment(
+    client: httpx.AsyncClient, settings: Settings, agent: User, db: AsyncSession
+) -> None:
+    await seed_pending_review(db, settings)
+    r = await client.get("/api/v1/duplicates", headers=auth_headers(settings, agent))
+    (pair,) = r.json()["items"]
+    for side in (pair["a"], pair["b"]):
+        assert (side["property_type"], side["deal_type"], side["subtypes"]) == (
+            "apartment",
+            "rent",
+            [],
+        )
+        assert side["land_area_sotix"] is None and side["market"] is None

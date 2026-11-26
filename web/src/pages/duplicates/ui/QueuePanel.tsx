@@ -3,7 +3,8 @@ import type { TFunction } from "i18next";
 import { useUnit } from "effector-react";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { $decidedRecent, $index, $pairs, $thresholds, pairSelected, type DuplicatePair } from "@/entities/duplicate";
+import { $decidedRecent, $index, $pairs, $thresholds, factsOf, pairSelected, type DuplicatePair } from "@/entities/duplicate";
+import { propertyFacts } from "@/entities/property";
 import { cn } from "@/shared/lib";
 import { districtKey, kindKey } from "@/shared/i18n";
 import { Badge } from "@/shared/ui/badge";
@@ -23,7 +24,7 @@ function ageLabel(createdAt: string, t: TFunction): string {
 }
 
 function QueueRow({ pair, active, onSelect }: { pair: DuplicatePair; active: boolean; onSelect: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <button
       type="button"
@@ -36,7 +37,7 @@ function QueueRow({ pair, active, onSelect }: { pair: DuplicatePair; active: boo
       <div className="text-sm font-semibold"><span className="num">{pair.score.toFixed(2)}</span></div>
       {/* The queue row summarizes side A (the newly seen listing that triggered this review) — the
           API has no pair-level district/rooms, only each side's own. */}
-      <div className="text-sm">{pair.a.district ? t(districtKey(pair.a.district)) : "—"} · {t("properties.rooms", { count: pair.a.rooms })}</div>
+      <div className="text-sm">{pair.a.district ? t(districtKey(pair.a.district)) : "—"} · {propertyFacts(factsOf(pair.a), t, i18n.language)[0] ?? "—"}</div>
       <div className="text-xs text-muted-foreground">{t(kindKey(pair.a.sourceKind))} ↔ {t(kindKey(pair.b.sourceKind))} · {ageLabel(pair.createdAt, t)}</div>
     </button>
   );

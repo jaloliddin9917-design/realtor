@@ -16,6 +16,7 @@ _JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"', re.S)
 _TAGS = re.compile(r"<br\s*/?>|</p>", re.I)
 _ANY_TAG = re.compile(r"<[^>]+>")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+_THOUSANDS_GAP = re.compile(r"(?<=\d)\s(?=\d{3}(?!\d))")  # OLX groups them: "1 000 м²"
 
 PARAM_KEYS = {
     "number_of_rooms": "rooms",
@@ -34,7 +35,7 @@ BUILDING_TYPES = {
 }
 RENOVATIONS = {
     "euro": ["evro"],
-    "designer": ["dizayn"],
+    "designer": ["dizayn", "avtorsk"],
     "cosmetic": ["kosmet"],
     "average": ["sredn", "o'rtacha"],
     "needs_repair": ["trebuet", "chernov", "bez remont", "ta'mir talab"],
@@ -44,6 +45,41 @@ BATHROOM_TYPES = {
     "separate": ["razdel", "alohida"],
     "multiple": ["bolee", "2 sanuz"],
 }
+# OLX's own category tree (ids from olx.uz/nedvizhimost/) → the app's segment
+CATEGORY_SEGMENTS: dict[int, tuple[str, str]] = {
+    1147: ("apartment", "rent"),  # kvartiry/arenda-dolgosrochnaya
+    13: ("apartment", "sale"),  # kvartiry/prodazha
+    330: ("house", "rent"),  # doma/arenda-dolgosrochnaya
+    18: ("house", "sale"),  # doma/prodazha
+    11: ("commercial", "rent"),  # kommercheskie-pomeshcheniya/arenda
+    14: ("commercial", "sale"),  # kommercheskie-pomeshcheniya/prodazha
+}
+# private_house_type; "Часть дома" comes first or it would match "dom"
+HOUSE_KINDS = {
+    "part": ["chast"],
+    "cottage": ["kottedj", "kottej"],
+    "dacha": ["dacha"],
+    "townhouse": ["taunxaus"],
+    "house": ["dom", "hovli"],
+}
+# premise_type, matched one comma-separated item at a time
+PREMISE_KINDS = {
+    "office": ["ofis"],
+    "shop": ["magazin", "butik"],
+    "salon": ["salon"],
+    "restaurant": ["restoran", "kafe", "bar"],
+    "warehouse": ["sklad"],
+    "building": ["otdelno"],
+    "building_part": ["chast"],
+    "free_purpose": ["svobodnogo"],
+    "industrial": ["promishlen"],
+    "maf": ["maf"],
+    "recreation": ["otdix"],
+}
+MARKETS = {"new_building": ["novostro"], "secondary": ["vtorich"]}
+# 1 sotix = 100 m². OLX asks for sotix but sellers also type square metres, and no Tashkent
+# house plot is over a hectare, so anything above 100 is read as m².
+SOTIX_MAX = 100
 
 
 def _match_code(vocab: dict[str, list[str]], value: Any) -> str | None:
@@ -77,6 +113,39 @@ def _year(value: Any) -> int | None:
     return year if 1800 <= year <= 2100 else None
 
 
+def _number_in(value: Any) -> str | None:
+    """The first number in an OLX value, its thousands gap closed ("1 000 м²" → "1000")."""
+    m = _NUMBER.search(_THOUSANDS_GAP.sub("", str(value or "")))
+    return None if m is None else m.group(0).replace(",", ".")
+
+
+def _land_sotix(value: Any) -> float | None:
+    text = _number_in(value)
+    if text is None or float(text) <= 0:
+        return None
+    n = float(text)
+    return round(n / 100 if n > SOTIX_MAX else n, 2)
+
+
+def _premise_kinds(value: Any) -> list[str]:
+    """Every kind a commercial ad ticks ("Офисы, Склады, ..."), deduplicated, in order."""
+    parts = value if isinstance(value, list) else str(value or "").split(",")
+    kinds: list[str] = []
+    for part in parts:
+        code = _match_code(PREMISE_KINDS, part)
+        if code is not None and code not in kinds:
+            kinds.append(code)
+    return kinds
+
+
+def _segment(ad: dict[str, Any]) -> tuple[str, str] | None:
+    category = (ad.get("category") or {}).get("id")
+    try:
+        return CATEGORY_SEGMENTS.get(int(category)) if category is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _map(ad: dict[str, Any]) -> tuple[float | None, float | None, int | None, bool | None]:
     m = ad.get("map") or {}
     lat, lon = m.get("lat"), m.get("lon")
@@ -99,12 +168,19 @@ def _location_label(ad: dict[str, Any]) -> str | None:
 def _attributes(ad: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """Return (top-level columns, display bag) parsed from ad.params."""
     p = {str(x.get("key")): x.get("value") for x in (ad.get("params") or [])}
-    top = {
+    top: dict[str, Any] = {
         "building_type": _match_code(BUILDING_TYPES, p.get("house_type")),
-        "is_furnished": _yesno(p.get("furnished")),
-        "renovation": _match_code(RENOVATIONS, p.get("repairs")),
+        # houses carry the same facts under keys of their own
+        "is_furnished": _yesno(p.get("furnished") or p.get("furnished_house")),
+        "renovation": _match_code(RENOVATIONS, p.get("repairs") or p.get("house_repairs")),
         "year_built": _year(p.get("year_of_construction_rent")),
+        "land_area_sotix": _land_sotix(p.get("plot")),
+        "market": _match_code(MARKETS, p.get("type_of_market")),
     }
+    house_kind = _match_code(HOUSE_KINDS, p.get("private_house_type"))
+    subtypes = [house_kind] if house_kind else _premise_kinds(p.get("premise_type"))
+    if subtypes:
+        top["subtypes"] = subtypes
     bag: dict[str, Any] = {}
     bathroom = _match_code(BATHROOM_TYPES, p.get("wc"))
     if bathroom:
@@ -170,10 +246,9 @@ def _params(ad: dict[str, Any]) -> dict[str, Any]:
         target = PARAM_KEYS.get(str(param.get("key")))
         if target is None:
             continue
-        number = _NUMBER.search(str(param.get("value") or ""))
-        if number is None:
+        text = _number_in(param.get("value"))
+        if text is None:
             continue
-        text = number.group(0).replace(",", ".")
         out[target] = float(text) if target == "area_sqm" else int(float(text))
     return out
 
@@ -223,6 +298,9 @@ def ad_to_payload(ad: dict[str, Any], phones: list[str]) -> RawPayload:
         structured["location_label"] = label
     top_attrs, bag = _attributes(ad)
     structured.update(top_attrs)
+    segment = _segment(ad)
+    if segment is not None:
+        structured["property_type"], structured["deal_type"] = segment
     if bag:
         structured["attributes"] = bag
     # OLX's own "Частное лицо / Бизнес" flag — the strongest owner-vs-agent evidence there is

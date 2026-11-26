@@ -34,16 +34,21 @@ export interface QueueItem {
   /** Micro-district / street — not in the eventual API's flat fields, but every real Tashkent
    * address carries one (see the mockup's "Chilonzor, Qatortol"), so it stays for demo fidelity. */
   subArea: string;
-  rooms: number;
-  floor: number;
-  totalFloors: number;
-  areaSqm: number;
+  rooms: number | null;
+  floor: number | null;
+  totalFloors: number | null;
+  areaSqm: number | null;
   priceUsd: number;
   availability: QueueAvailability;
   owner: QueueOwner;
   lastActivity: QueueActivity;
   state: QueueState;
   source: QueueSource;
+  propertyType: Schemas["QueueItemOut"]["property_type"];
+  dealType: Schemas["QueueItemOut"]["deal_type"];
+  subtypes: string[];
+  landAreaSotix: number | null;
+  market: string | null;
 }
 
 const MINUTE = 60_000;
@@ -57,9 +62,15 @@ const hoursFromNow = (n: number): string => new Date(Date.now() + n * HOUR).toIS
  * "35 daqiqa oldin" / "kecha 18:20" stay plausible whenever the app is actually opened rather
  * than drifting stale the day after this file was written.
  */
+/** Every mock item is a rent apartment — the segment all of these fixtures were written for. */
+const RENT_APARTMENT: Pick<QueueItem, "propertyType" | "dealType" | "subtypes" | "landAreaSotix" | "market"> = {
+  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null,
+};
+
 function buildMockQueue(): QueueItem[] {
   return [
     {
+      ...RENT_APARTMENT,
       id: "1042", propertyId: "pr-1042", district: "chilonzor", subArea: "Qatortol", rooms: 2, floor: 3, totalFloors: 9, areaSqm: 54, priceUsd: 450,
       availability: { status: "vacant", at: hoursAgo(2) },
       owner: { phone: "+998908112437", classification: "owner" },
@@ -68,6 +79,7 @@ function buildMockQueue(): QueueItem[] {
       source: "olx",
     },
     {
+      ...RENT_APARTMENT,
       id: "1043", propertyId: "pr-1043", district: "sergeli", subArea: "7-mavze", rooms: 2, floor: 1, totalFloors: 5, areaSqm: 48, priceUsd: 350,
       availability: { status: "unknown", at: minutesAgo(35) },
       owner: { phone: "", classification: "unknown" },
@@ -76,6 +88,7 @@ function buildMockQueue(): QueueItem[] {
       source: "olx",
     },
     {
+      ...RENT_APARTMENT,
       id: "1044", propertyId: "pr-1044", district: "yunusobod", subArea: "4-kvartal", rooms: 3, floor: 5, totalFloors: 9, areaSqm: 78, priceUsd: 650,
       availability: { status: "unknown", at: hoursAgo(3) },
       owner: { phone: "", classification: "unknown" },
@@ -84,6 +97,7 @@ function buildMockQueue(): QueueItem[] {
       source: "telegram",
     },
     {
+      ...RENT_APARTMENT,
       id: "1045", propertyId: "pr-1045", district: "mirzo_ulugbek", subArea: "TTZ", rooms: 1, floor: 2, totalFloors: 4, areaSqm: 32, priceUsd: 300,
       availability: { status: "unknown", at: hoursAgo(28) },
       owner: { phone: "", classification: "agent", homeCount: 6 },
@@ -92,6 +106,7 @@ function buildMockQueue(): QueueItem[] {
       source: "olx",
     },
     {
+      ...RENT_APARTMENT,
       id: "1046", propertyId: "pr-1046", district: "mirobod", subArea: "Buyuk Ipak Yo'li", rooms: 3, floor: 4, totalFloors: 12, areaSqm: 65, priceUsd: 500,
       availability: { status: "vacant", at: hoursAgo(5) },
       owner: { phone: "+998934451209", classification: "owner" },
@@ -100,6 +115,7 @@ function buildMockQueue(): QueueItem[] {
       source: "manual",
     },
     {
+      ...RENT_APARTMENT,
       id: "1047", propertyId: "pr-1047", district: "yakkasaroy", subArea: "Oybek", rooms: 2, floor: 6, totalFloors: 9, areaSqm: 58, priceUsd: 700,
       availability: { status: "vacant", at: hoursAgo(1) },
       owner: { phone: "+998972235618", classification: "owner" },
@@ -108,6 +124,7 @@ function buildMockQueue(): QueueItem[] {
       source: "olx",
     },
     {
+      ...RENT_APARTMENT,
       id: "1048", propertyId: "pr-1048", district: "olmazor", subArea: "Bo'zsu", rooms: 1, floor: 2, totalFloors: 5, areaSqm: 36, priceUsd: 280,
       availability: { status: "unknown", at: minutesAgo(12) },
       owner: { phone: "", classification: "unknown" },
@@ -116,6 +133,7 @@ function buildMockQueue(): QueueItem[] {
       source: "telegram",
     },
     {
+      ...RENT_APARTMENT,
       id: "1049", propertyId: "pr-1049", district: "bektemir", subArea: "Qorasuv", rooms: 3, floor: 1, totalFloors: 4, areaSqm: 70, priceUsd: 380,
       availability: { status: "unknown", at: minutesAgo(50) },
       owner: { phone: "", classification: "unknown" },
@@ -124,6 +142,7 @@ function buildMockQueue(): QueueItem[] {
       source: "manual",
     },
     {
+      ...RENT_APARTMENT,
       id: "1050", propertyId: "pr-1050", district: "shayxontohur", subArea: "Chorsu", rooms: 2, floor: 3, totalFloors: 5, areaSqm: 50, priceUsd: 420,
       availability: { status: "unknown", at: minutesAgo(4) },
       owner: { phone: "", classification: "unknown" },
@@ -132,6 +151,7 @@ function buildMockQueue(): QueueItem[] {
       source: "olx",
     },
     {
+      ...RENT_APARTMENT,
       id: "1051", propertyId: "pr-1051", district: "uchtepa", subArea: "Qo'yliq", rooms: 2, floor: 7, totalFloors: 9, areaSqm: 55, priceUsd: 400,
       availability: { status: "unknown", at: hoursAgo(1) },
       owner: { phone: "", classification: "unknown" },
@@ -140,6 +160,7 @@ function buildMockQueue(): QueueItem[] {
       source: "olx",
     },
     {
+      ...RENT_APARTMENT,
       id: "1052", propertyId: "pr-1052", district: "yangihayot", subArea: "Bog'ishamol", rooms: 4, floor: 2, totalFloors: 9, areaSqm: 90, priceUsd: 600,
       availability: { status: "unknown", at: hoursAgo(30) },
       owner: { phone: "", classification: "unknown" },
@@ -148,6 +169,7 @@ function buildMockQueue(): QueueItem[] {
       source: "telegram",
     },
     {
+      ...RENT_APARTMENT,
       id: "1053", propertyId: "pr-1053", district: "yashnobod", subArea: "Choshtepa", rooms: 1, floor: 3, totalFloors: 5, areaSqm: 33, priceUsd: 260,
       availability: { status: "unknown", at: hoursAgo(26) },
       owner: { phone: "", classification: "unknown" },
@@ -162,30 +184,68 @@ function buildMockQueue(): QueueItem[] {
 type QueueItemOut = Schemas["QueueItemOut"];
 
 /** Map the API's snake_case queue row to the view model the UI renders. A property with no
- * parsed rooms/floor/area/district yet collapses to 0 / "" for display. */
+ * parsed district yet collapses to "" for display. */
 function mapItem(o: QueueItemOut): QueueItem {
   return {
     id: o.id,
     propertyId: o.property_id,
     district: o.district ?? "",
     subArea: o.sub_area,
-    rooms: o.rooms ?? 0,
-    floor: o.floor ?? 0,
-    totalFloors: o.total_floors ?? 0,
-    areaSqm: o.area_sqm ?? 0,
+    rooms: o.rooms,
+    floor: o.floor,
+    totalFloors: o.total_floors,
+    areaSqm: o.area_sqm,
     priceUsd: o.price_usd,
     availability: { status: o.availability.status, at: o.availability.at },
     owner: { phone: o.owner.phone, classification: o.owner.classification, homeCount: o.owner.home_count ?? undefined },
     lastActivity: { text: o.last_activity.text, at: o.last_activity.at },
     state: { kind: o.state.kind, until: o.state.until ?? undefined, agentName: o.state.agent_name ?? undefined },
     source: o.source,
+    propertyType: o.property_type,
+    dealType: o.deal_type,
+    subtypes: o.subtypes,
+    landAreaSotix: o.land_area_sotix,
+    market: o.market,
   };
 }
 
 export type QueueScope = "all" | "today" | "retry";
+export type QueueDealFilter = "all" | QueueItem["dealType"];
+export type QueueTypeFilter = "all" | QueueItem["propertyType"];
 
-export function fetchQueue(scope: QueueScope = "all"): Promise<QueueItem[]> {
-  return unwrap(api.GET("/api/v1/queue", { params: { query: { scope } } })).then((rows) => rows.map(mapItem));
+/** One board: a tab and a segment, from `offset` on. */
+export interface QueueQuery {
+  scope: QueueScope;
+  deal: QueueDealFilter;
+  type: QueueTypeFilter;
+  offset: number;
+}
+
+export type QueueCounts = Schemas["QueueCountsOut"];
+
+export interface QueuePage {
+  items: QueueItem[];
+  counts: QueueCounts;
+}
+
+/** How many cards one request brings: the board holds tens of thousands of items. */
+export const QUEUE_PAGE_SIZE = 50;
+
+/** The unfiltered Bugun board, which starts with the agent's own claims. */
+export const MY_WORK: QueueQuery = { scope: "today", deal: "all", type: "all", offset: 0 };
+
+export function fetchQueue({ scope, deal, type, offset }: QueueQuery): Promise<QueuePage> {
+  return unwrap(api.GET("/api/v1/queue", {
+    params: {
+      query: {
+        scope,
+        deal: deal === "all" ? undefined : deal,
+        property_type: type === "all" ? undefined : type,
+        limit: QUEUE_PAGE_SIZE,
+        offset,
+      },
+    },
+  })).then((page) => ({ items: page.items.map(mapItem), counts: page.counts }));
 }
 
 /** Claim the item as mine for the next four hours; rejects 409 `queue.locked` if another agent holds it. */

@@ -7,7 +7,7 @@ import { router, routes } from "@/shared/router";
 import { authorized } from "./router";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-const detailFor = (id: string) => ({ id, status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
+const detailFor = (id: string) => ({ id, status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
 
 describe("auth guard", () => {
   it("sends an anonymous visitor from /properties to /login", async () => {
@@ -111,7 +111,7 @@ describe("auth guard", () => {
     const scope = fork({ values: [[$tokens, { access: "a", refresh: "r" }]] });
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     vi.stubGlobal("fetch", vi.fn(async (req: Request) => {
-      if (req.url.includes("/api/v1/properties/p1")) return json({ id: "p1", status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
+      if (req.url.includes("/api/v1/properties/p1")) return json({ id: "p1", status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
       if (req.url.includes("/api/v1/properties")) return json({ items: [], total: 0, page: 1, page_size: 20 });
       if (req.url.includes("/api/v1/meta")) return json({ districts: [], statuses: [], source_kinds: [], contact_classifications: [] });
       return json({ id: "u", phone: "+998900000001", name: "A", role: "agent", locale: "uz" });

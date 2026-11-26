@@ -8,7 +8,7 @@ import { fetchDuplicatesFx } from "@/entities/duplicate";
 import { $meta, loadMetaFx } from "@/entities/meta";
 import { detailCleared, fetchPropertyFx } from "@/entities/property";
 import { $isAdmin, $isAuthorized, $sessionChecked, loginFx, logout, restoreSessionFx, sessionRestored } from "@/entities/session";
-import { fetchQueueFx } from "@/entities/queue";
+import { fetchQueueFx, MY_WORK, queueRequested } from "@/entities/queue";
 import { fetchUsersFx } from "@/entities/setting";
 import { fetchSourcesFx } from "@/entities/source";
 import { router, routes } from "@/shared/router";
@@ -56,8 +56,10 @@ redirect({ clock: router.routeNotFound, route: routes.properties, replace: true 
 // load the admin sources list (and FX rate) whenever /admin/sources opens
 sample({ clock: authorized.adminSources.opened, target: fetchSourcesFx });
 
-// load the agent queue whenever /queue opens
-sample({ clock: [authorized.queue.opened, authorized.call.opened], target: fetchQueueFx });
+// load the agent's board whenever /queue opens; the call screen looks its item up among the
+// agent's own claims, which lead the unfiltered Bugun board whatever tab is selected
+sample({ clock: authorized.queue.opened, target: queueRequested });
+sample({ clock: authorized.call.opened, fn: () => MY_WORK, target: fetchQueueFx });
 
 // load the duplicates review queue whenever /duplicates opens
 sample({ clock: authorized.duplicates.opened, target: fetchDuplicatesFx });

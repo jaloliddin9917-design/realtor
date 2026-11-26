@@ -31,7 +31,7 @@ describe("DuplicatesPage", () => {
     // AppLayout's Sidebar renders atomic-router-react <Link>s, which need a RouterProvider
     // ancestor (see widgets/app-layout/ui/AppLayout.test.tsx for the same wrapping).
     mount();
-    expect(screen.getByText("Bu ikki e'lon bitta uymi?")).toBeInTheDocument();
+    expect(screen.getByText("Bu ikki e'lon bitta obyektmi?")).toBeInTheDocument();
     expect(screen.getByText("0.65")).toBeInTheDocument();
     expect(screen.getByText("Rasmlar")).toBeInTheDocument();
     expect(screen.getByText("+0.30")).toBeInTheDocument();
@@ -55,12 +55,20 @@ describe("DuplicatesPage", () => {
 
   it("reads the comparison before the review list, and folds the list behind a toggle on phones", async () => {
     mount();
-    const comparison = screen.getByRole("heading", { name: "Bu ikki e'lon bitta uymi?" });
+    const comparison = screen.getByRole("heading", { name: "Bu ikki e'lon bitta obyektmi?" });
     const list = screen.getByRole("heading", { name: "Ko'rib chiqish navbati" });
     expect(comparison.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const toggle = screen.getByRole("button", { name: "Ko'rib chiqish navbati" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+  it("describes commercial premises by their own facts", () => {
+    const office = { propertyType: "commercial" as const, dealType: "rent" as const, rooms: null, floor: 1, totalFloors: 4, areaSqm: 47, subtypes: ["shop"], landAreaSotix: null, market: null };
+    const first = MOCK_PAIRS[0]!;
+    mount([{ ...first, a: { ...first.a, ...office }, b: { ...first.b, ...office } }, ...MOCK_PAIRS.slice(1)]);
+    // both sides of the featured pair
+    expect(screen.getAllByText(/Do'kon · 47 m² · 1\/4 qavat/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/0-xonali/)).not.toBeInTheDocument();
   });
 });

@@ -39,7 +39,7 @@ from app.modules.dedupe.schemas import (
 )
 from app.modules.identity.models import User
 from app.modules.listings.models import Listing, RawListing
-from app.modules.listings.schemas import SourceKind
+from app.modules.listings.schemas import DealType, PropertyType, SourceKind
 from app.modules.properties.models import Property
 from app.modules.properties.schemas import ContactClassification, PriceOut, SourceRef
 from app.modules.properties.service import recompute
@@ -123,6 +123,11 @@ def _side_out(
             for p in listing.photos
             if (url := photo_display_url(p.source_url, p.storage_key)) is not None
         ],
+        property_type=cast(PropertyType, listing.property_type),
+        deal_type=cast(DealType, listing.deal_type),
+        land_area_sotix=listing.land_area_sotix,
+        subtypes=list(listing.subtypes),
+        market=listing.market,
     )
 
 

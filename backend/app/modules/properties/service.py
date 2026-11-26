@@ -34,6 +34,11 @@ async def recompute(session: AsyncSession, prop: Property) -> None:
     prop.is_furnished = best.is_furnished
     prop.renovation = best.renovation
     prop.year_built = best.year_built
+    # a property's listings always share one segment (dedupe never crosses it)
+    prop.property_type, prop.deal_type = best.property_type, best.deal_type
+    prop.land_area_sotix = best.land_area_sotix
+    prop.subtypes = list(best.subtypes)
+    prop.market = best.market
     prices = [x.price_usd_minor for x in listings if x.price_usd_minor is not None]
     prop.price_usd_min_minor = min(prices) if prices else None
     prop.first_seen_at = min(x.first_seen_at for x in listings)

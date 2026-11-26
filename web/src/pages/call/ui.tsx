@@ -55,7 +55,7 @@ export function CallPage() {
                 </span>
               </div>
             </div>
-            <LogResultForm queueItemId={item.id} />
+            <LogResultForm queueItemId={item.id} deal={item.dealType} />
           </div>
         </div>
       )}

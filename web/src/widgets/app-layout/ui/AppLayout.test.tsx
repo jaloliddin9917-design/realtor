@@ -43,7 +43,7 @@ describe("AppLayout", () => {
 
   it("hides the admin-only sources link from an agent", async () => {
     await mount(agent);
-    expect(within(sidebar()).getByRole("link", { name: "Uylar" })).toBeInTheDocument();
+    expect(within(sidebar()).getByRole("link", { name: "Obyektlar" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Manbalar" })).not.toBeInTheDocument();
   });
 
@@ -56,10 +56,10 @@ describe("AppLayout", () => {
     await mount(agent);
     const tabs = tabBar();
     expect(within(tabs).getByRole("link", { name: "Asosiy" })).toHaveAttribute("href", "/dashboard");
-    expect(within(tabs).getByRole("link", { name: "Uylar" })).toHaveAttribute("href", "/properties");
+    expect(within(tabs).getByRole("link", { name: "Obyektlar" })).toHaveAttribute("href", "/properties");
     expect(within(tabs).getByRole("link", { name: "Navbat" })).toHaveAttribute("href", "/queue");
     expect(within(tabs).getByRole("link", { name: "Dublikatlar" })).toHaveAttribute("href", "/duplicates");
-    expect(within(tabs).getByRole("link", { name: "Uylar" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "Obyektlar" })).toHaveAttribute("aria-current", "page");
     expect(within(tabs).getByRole("link", { name: "Navbat" })).not.toHaveAttribute("aria-current");
     expect(within(tabs).getByRole("button", { name: "Menyu" })).toBeInTheDocument();
   });

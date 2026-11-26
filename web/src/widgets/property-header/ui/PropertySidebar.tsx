@@ -4,7 +4,7 @@ import { useUnit } from "effector-react";
 import { AlertTriangle, ExternalLink, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $meta } from "@/entities/meta";
-import { OwnerBadge, StatusPill, type PropertyDetail } from "@/entities/property";
+import { OwnerBadge, pricePerSqm, StatusPill, type PropertyDetail } from "@/entities/property";
 import { StatusButtons } from "@/features/property/set-status";
 import { kindKey } from "@/shared/i18n";
 import { cn, formatDate, formatMoney, formatPhone, formatUsdFromMinor } from "@/shared/lib";
@@ -31,6 +31,7 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
   const url = sourceUrl(detail);
   const fx = meta?.fx ?? null;
   const confirmedAt = detail.last_status_event?.created_at ?? detail.last_seen_at;
+  const perSqm = pricePerSqm(detail, detail.price_usd_min_minor, t);
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -38,7 +39,9 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
         <div className="flex flex-col gap-0.5">
           <div className="flex items-baseline gap-2">
             <span className="num text-[28px] font-extrabold tracking-tight text-price">{formatUsdFromMinor(detail.price_usd_min_minor)}</span>
-            <span className="text-sm font-semibold text-muted-foreground">{t("property.perMonth")}</span>
+            {detail.deal_type === "sale"
+              ? perSqm && <span className="num text-sm font-semibold text-muted-foreground">{perSqm}</span>
+              : <span className="text-sm font-semibold text-muted-foreground">{t("property.perMonth")}</span>}
           </div>
           {fx && detail.price_usd_min_minor != null && (
             <span className="num text-sm text-muted-foreground">
@@ -48,7 +51,7 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPill status={detail.status} />
+          <StatusPill status={detail.status} deal={detail.deal_type} />
           <OwnerBadge owner={detail.probable_owner} />
         </div>
 

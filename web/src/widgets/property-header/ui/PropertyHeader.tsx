@@ -1,6 +1,6 @@
 import { Calendar, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { PropertyDetail } from "@/entities/property";
+import { propertyFacts, type PropertyDetail } from "@/entities/property";
 import { districtKey, renovationKey } from "@/shared/i18n";
 import { LocationCard } from "./LocationCard";
 import { PhotoGallery } from "./PhotoGallery";
@@ -28,12 +28,15 @@ export function PropertyHeader({ detail }: { detail: PropertyDetail }) {
   const location = detail.location_label ?? (detail.district ? t(districtKey(detail.district)) : null);
 
   // "3-xonali, 54 m², Evroremont — Chilonzor": whichever of rooms/area/renovation/district the
-  // property actually has (any of them can be null) joined into one OLX-style sentence.
-  const titleParts = [
-    detail.rooms != null ? t("properties.rooms", { count: detail.rooms }) : null,
-    detail.area_sqm != null ? t("properties.area", { area: Math.round(detail.area_sqm) }) : null,
-    detail.renovation != null ? t(renovationKey(detail.renovation)) : null,
-  ].filter((p): p is string => p != null);
+  // property actually has (any of them can be null) joined into one OLX-style sentence. A house
+  // or a commercial premise reads best as its own facts ("6-xonali hovli, 180 m², 6 sotix").
+  const titleParts = detail.property_type === "apartment"
+    ? [
+        detail.rooms != null ? t("properties.rooms", { count: detail.rooms }) : null,
+        detail.area_sqm != null ? t("properties.area", { area: Math.round(detail.area_sqm) }) : null,
+        detail.renovation != null ? t(renovationKey(detail.renovation)) : null,
+      ].filter((p): p is string => p != null)
+    : propertyFacts(detail, t, i18n.language);
   const district = detail.district ? t(districtKey(detail.district)) : null;
   const title = [titleParts.join(", "), district].filter(Boolean).join(" — ") || t("property.back");
 

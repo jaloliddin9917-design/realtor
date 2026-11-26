@@ -17,12 +17,11 @@ from app.api.problems import ApiError
 from app.modules.availability.models import PropertyCheck
 from app.modules.availability.query import (
     LOCK_HOURS,
+    QUEUE_PAGE_SIZE,
     RECHECK_DAYS,
     RETRY_HOURS,
     TAKEN_RECHECK_DAYS,
     assemble_items,
-    is_retry,
-    latest_checks,
     select_queue,
 )
 from app.modules.availability.schemas import (
@@ -35,6 +34,7 @@ from app.modules.availability.schemas import (
 )
 from app.modules.contacts.models import Contact
 from app.modules.identity.models import User
+from app.modules.listings.schemas import DealType, PropertyType
 from app.modules.properties.models import Property
 from app.modules.properties.service import set_status
 
@@ -51,18 +51,26 @@ _STATUS_EFFECT: dict[str, tuple[str | None, ResultingStatus, bool]] = {
 
 
 async def build_queue(
-    session: AsyncSession, user: User, scope: QueueScope, now: datetime
+    session: AsyncSession,
+    user: User,
+    scope: QueueScope,
+    now: datetime,
+    *,
+    deal: DealType | None = None,
+    property_type: PropertyType | None = None,
+    limit: int = QUEUE_PAGE_SIZE,
+    offset: int = 0,
 ) -> list[QueueItemOut]:
-    """Queue members for `scope`: `all` (every member), `today` (due and not awaiting a
-    retry), or `retry` (latest check outcome is a no-answer / call-back)."""
-    rows = (await session.execute(select_queue(now))).all()
-    props: list[tuple[Property, datetime]] = [(r[0], r[1]) for r in rows]
-    checks = await latest_checks(session, [p.id for p, _ in props])
-    if scope == "today":
-        props = [(p, d) for p, d in props if d <= now and not is_retry(checks.get(p.id))]
-    elif scope == "retry":
-        props = [(p, d) for p, d in props if is_retry(checks.get(p.id))]
-    return await assemble_items(session, props, user, now, checks)
+    """One page of a tab: `retry` (the latest call needs repeating and nobody holds it), `today`
+    (every other member) or `all`. The filtering and paging happen in SQL: the queue holds tens
+    of thousands of properties, and assembling an item is the expensive part."""
+    stmt = (
+        select_queue(now, mine=user.id, scope=scope, deal=deal, property_type=property_type)
+        .offset(offset)
+        .limit(limit)
+    )
+    props = (await session.execute(stmt)).scalars().all()
+    return await assemble_items(session, list(props), user, now)
 
 
 def _explicit_next_check(next_check: NextCheckIn | None, now: datetime) -> datetime | None:
@@ -91,9 +99,9 @@ def _default_next_check(outcome: str, now: datetime) -> datetime | None:
 async def _reload_item(
     session: AsyncSession, prop: Property, user: User, now: datetime
 ) -> QueueItemOut:
-    """Render one property as a `QueueItemOut` (the due value is unused off the list path)."""
+    """Render one property as a `QueueItemOut`."""
     await session.refresh(prop)
-    return (await assemble_items(session, [(prop, now)], user, now))[0]
+    return (await assemble_items(session, [prop], user, now))[0]
 
 
 async def take(

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider } from "atomic-router-react";
 import { allSettled, fork } from "effector";
@@ -7,19 +7,30 @@ import { createMemoryHistory } from "history";
 import { sessionRestored, type User } from "@/entities/session";
 import { i18nReady } from "@/shared/i18n";
 import { router } from "@/shared/router";
-import { $items, fetchQueueFx, MOCK_QUEUE } from "@/entities/queue";
-import { QueuePage } from "./ui";
+import { $counts, $items, fetchMoreFx, fetchQueueFx, MOCK_QUEUE, QUEUE_PAGE_SIZE, type QueueItem, type QueuePage, type QueueQuery } from "@/entities/queue";
+import { QueuePage as QueueScreen } from "./ui";
 
 const agent: User = { id: "u1", phone: "+998900000001", name: "Aziz", role: "agent", locale: "uz" };
 
-async function mount() {
-  const scope = fork({ values: [[$items, MOCK_QUEUE]], handlers: [[fetchQueueFx, async () => MOCK_QUEUE]] });
+/** Stands in for GET /queue: the server filters, counts and pages; the page shows what it is sent. */
+function serveQueue(all: QueueItem[], { scope, deal, type, offset }: QueueQuery): QueuePage {
+  const segment = all.filter((i) => (deal === "all" || i.dealType === deal) && (type === "all" || i.propertyType === type));
+  const retry = segment.filter((i) => i.state.kind === "retry");
+  const today = segment.filter((i) => i.state.kind !== "retry");
+  const board = scope === "retry" ? retry : scope === "today" ? today : segment;
+  return { items: board.slice(offset, offset + QUEUE_PAGE_SIZE), counts: { today: today.length, retry: retry.length, all: segment.length } };
+}
+
+async function mount(all: QueueItem[] = MOCK_QUEUE) {
+  const first = serveQueue(all, { scope: "today", deal: "all", type: "all", offset: 0 });
+  const serve = async (query: QueueQuery) => serveQueue(all, query);
+  const scope = fork({ values: [[$items, first.items], [$counts, first.counts]], handlers: [[fetchQueueFx, serve], [fetchMoreFx, serve]] });
   await allSettled(sessionRestored, { scope, params: agent });
   await allSettled(router.setHistory, { scope, params: createMemoryHistory({ initialEntries: ["/queue"] }) });
   render(
     <Provider value={scope}>
       <RouterProvider router={router}>
-        <QueuePage />
+        <QueueScreen />
       </RouterProvider>
     </Provider>,
   );
@@ -58,10 +69,41 @@ describe("QueuePage", () => {
     await mount();
     await userEvent.click(screen.getByRole("tab", { name: "Qayta · 3" }));
 
-    expect(screen.getAllByRole("button", { name: /Qayta urinish/ })).toHaveLength(3);
+    expect(await screen.findAllByRole("button", { name: /Qayta urinish/ })).toHaveLength(3);
     expect(screen.getByText(/Mirzo Ulug'bek, TTZ/)).toBeInTheDocument();
     // "Javob yo'q" appears both in a retry card's header and its note line, across three retry cards
     expect(screen.getAllByText(/Javob yo'q/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Siz olgansiz/)).not.toBeInTheDocument();
+  });
+
+  it("asks the server for the chosen segment and labels each card with it", async () => {
+    const houseForSale: QueueItem = {
+      ...MOCK_QUEUE[1]!, id: "2001", propertyId: "pr-2001", district: "bektemir", subArea: "Markaz",
+      rooms: 6, floor: null, totalFloors: 1, areaSqm: null, priceUsd: 100143,
+      propertyType: "house", dealType: "sale", subtypes: ["house"], landAreaSotix: 6, market: null,
+    };
+    await mount([...MOCK_QUEUE, houseForSale]);
+    await userEvent.click(within(screen.getByRole("group", { name: "Bitim turi" })).getByRole("button", { name: "Sotuv" }));
+    expect(await screen.findByText("Uy · Sotuv")).toBeInTheDocument();
+    expect(screen.getByText("6-xonali hovli · 6 sotix · 1 qavatli")).toBeInTheDocument();
+    expect(screen.getByText("$100 143")).toBeInTheDocument();
+    expect(screen.queryByText("$450")).not.toBeInTheDocument(); // the rentals are gone
+    expect(screen.queryByText("/ oy")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Bugun · 1" })).toBeInTheDocument();
+  });
+
+  it("brings the next page on demand — the board is far bigger than one page", async () => {
+    const many = Array.from({ length: QUEUE_PAGE_SIZE + 5 }, (_, n) => ({ ...MOCK_QUEUE[1]!, id: `n${n}`, propertyId: `n${n}` }));
+    await mount(many);
+    const takeButtons = () => screen.getAllByRole("button", { name: /Olish va qo'ng'iroq qilish/ });
+    expect(takeButtons()).toHaveLength(QUEUE_PAGE_SIZE);
+    await userEvent.click(screen.getByRole("button", { name: "Yana ko'rsatish" }));
+    await waitFor(() => expect(takeButtons()).toHaveLength(QUEUE_PAGE_SIZE + 5));
+    expect(screen.queryByRole("button", { name: "Yana ko'rsatish" })).not.toBeInTheDocument();
+  });
+
+  it("says a claimed sale is on sale, not vacant", async () => {
+    await mount([{ ...MOCK_QUEUE[0]!, dealType: "sale" }]);
+    expect(screen.getByText(/^Sotuvda · /)).toBeInTheDocument();
   });
 });

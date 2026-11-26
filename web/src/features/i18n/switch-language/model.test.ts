@@ -11,8 +11,8 @@ describe("language switch", () => {
     expect(scope.getState($lang)).toBe("ru");
     expect(i18n.language).toBe("ru");
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe("ru");
-    expect(i18n.t("nav.properties")).toBe("Квартиры");
+    expect(i18n.t("nav.properties")).toBe("Объекты");
     await allSettled(languageChanged, { scope, params: "uz" });
-    expect(i18n.t("nav.properties")).toBe("Uylar");
+    expect(i18n.t("nav.properties")).toBe("Obyektlar");
   });
 });

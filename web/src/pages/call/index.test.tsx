@@ -30,12 +30,12 @@ async function fakeLogCall(input: CallLogInput): Promise<CallLogResult> {
   return { id: "cl-1", queueItemId: input.queueItemId, outcome: input.outcome, resultingStatus: resultingStatus(input.outcome), loggedAt: "2026-09-04T09:00:00Z" };
 }
 
-async function mount(path: string, meta: Meta | null = META_WITH_FX) {
+async function mount(path: string, meta: Meta | null = META_WITH_FX, items = MOCK_QUEUE) {
   const scope = fork({
-    values: [[$items, MOCK_QUEUE], [$meta, meta]],
+    values: [[$items, items], [$meta, meta]],
     handlers: [
       [releaseFx, async () => undefined],
-      [fetchQueueFx, async () => MOCK_QUEUE],
+      [fetchQueueFx, async () => ({ items, counts: { today: 0, retry: 0, all: 0 } })],
       [submitFx, async (input: CallLogInput) => fakeLogCall(input)],
     ],
   });
@@ -79,7 +79,7 @@ describe("CallPage", () => {
 
   it("renders a not-found message for an unknown id", async () => {
     await mount("/queue/does-not-exist");
-    expect(screen.getByText("Uy topilmadi")).toBeInTheDocument();
+    expect(screen.getByText("Obyekt topilmadi")).toBeInTheDocument();
   });
 
   it("choosing Bo'sh — hali bor updates the save button's status to the vacant label", async () => {
@@ -101,5 +101,11 @@ describe("CallPage", () => {
 
     await userEvent.click(save);
     await waitFor(() => expect(scope.getState(routes.queue.$isOpened)).toBe(true));
+  });
+  it("speaks of a sale in the outcomes and the price", async () => {
+    await mount("/queue/1042", META_WITH_FX, MOCK_QUEUE.map((i) => (i.id === "1042" ? { ...i, dealType: "sale" as const } : i)));
+    expect(screen.getByRole("button", { name: "Sotuvda — hali bor" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sotilgan" })).toBeInTheDocument();
+    expect(screen.queryByText("/ oy")).not.toBeInTheDocument();
   });
 });

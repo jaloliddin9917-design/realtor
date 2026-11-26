@@ -15,7 +15,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, IdMixin, TimestampMixin
@@ -23,7 +23,10 @@ from app.core.db import Base, IdMixin, TimestampMixin
 
 class Property(IdMixin, TimestampMixin, Base):
     __tablename__ = "properties"
-    __table_args__ = (Index("ix_properties_search", "search_vector", postgresql_using="gin"),)
+    __table_args__ = (
+        Index("ix_properties_search", "search_vector", postgresql_using="gin"),
+        Index("ix_properties_deal_type_property_type", "deal_type", "property_type"),
+    )
 
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default="new"
@@ -41,6 +44,19 @@ class Property(IdMixin, TimestampMixin, Base):
     is_furnished: Mapped[bool | None] = mapped_column(Boolean)
     renovation: Mapped[str | None] = mapped_column(String(16))
     year_built: Mapped[int | None] = mapped_column(Integer)
+    # The segment, rolled up from the listings (which always share it — dedupe never crosses
+    # segments), and its type-specific facts.
+    property_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="apartment", server_default="apartment"
+    )
+    deal_type: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="rent", server_default="rent"
+    )
+    land_area_sotix: Mapped[float | None] = mapped_column(Float)
+    subtypes: Mapped[list[str]] = mapped_column(
+        ARRAY(String(24)), nullable=False, default=list, server_default=text("'{}'")
+    )
+    market: Mapped[str | None] = mapped_column(String(16))
     price_usd_min_minor: Mapped[int | None] = mapped_column(BigInteger)
     probable_owner_contact_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("contacts.id", ondelete="SET NULL")

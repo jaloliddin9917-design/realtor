@@ -3,8 +3,8 @@ import { useUnit } from "effector-react";
 import { Camera, ImageOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $meta } from "@/entities/meta";
-import { OwnerBadge, PropertyTitle, StatusPill, type PropertyRow } from "@/entities/property";
-import { kindKey } from "@/shared/i18n";
+import { OwnerBadge, pricePerSqm, PropertyTitle, StatusPill, type PropertyRow } from "@/entities/property";
+import { kindKey, propertyTypeKey } from "@/shared/i18n";
 import { cn, formatDate, formatMoney, formatUsdFromMinor } from "@/shared/lib";
 import { routes } from "@/shared/router";
 
@@ -17,9 +17,10 @@ const pill = (className: string) => cn("inline-flex items-center whitespace-nowr
  * (~4–5 per screen); the sole rendering of the properties list now, at every width
  * (see `pages/properties`; `PropertyTable`'s dense columns are retired). `className` lets a
  * caller override the responsive column count — used by the map view's narrower cards column,
- * which stays single-column regardless of viewport width.
+ * which stays single-column regardless of viewport width. `showType` names each card's type on
+ * its photo — for the mixed "Hammasi" list.
  */
-export function PropertyCardList({ rows, className }: { rows: PropertyRow[]; className?: string }) {
+export function PropertyCardList({ rows, className, showType = false }: { rows: PropertyRow[]; className?: string; showType?: boolean }) {
   const { t, i18n } = useTranslation();
   const fx = useUnit($meta)?.fx ?? null;
   return (
@@ -29,6 +30,7 @@ export function PropertyCardList({ rows, className }: { rows: PropertyRow[]; cla
         const approxUzs = fx && row.price_usd_min_minor !== null
           ? t("call.approxSum", { amount: formatMoney(row.price_usd_min_minor * Number(fx.usd_uzs), "UZS", i18n.language) })
           : null;
+        const perSqm = pricePerSqm(row, row.price_usd_min_minor, t);
         return (
           <Link
             key={row.id}
@@ -42,6 +44,7 @@ export function PropertyCardList({ rows, className }: { rows: PropertyRow[]; cla
                 : <div className="absolute inset-0 flex items-center justify-center text-muted-foreground"><ImageOff className="size-8" aria-hidden="true" /></div>}
               {/* purely decorative legibility gradient for the overlaid chips below */}
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/15" />
+              {showType && <span className="absolute left-2 top-2 rounded bg-surface/90 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-ink">{t(propertyTypeKey(row.property_type))}</span>}
               {source && <span className="absolute bottom-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-ink">{t(kindKey(source))}</span>}
               {/* decorative "has a photo" affordance — real photo *counts* aren't in PropertyRow, so
                   this is presence-only, unlike the mockup's fake per-card number */}
@@ -50,7 +53,9 @@ export function PropertyCardList({ rows, className }: { rows: PropertyRow[]; cla
             <div className="flex min-w-0 flex-1 flex-col gap-1 sm:gap-1.5 sm:p-3">
               <div className="flex flex-wrap items-baseline gap-x-1.5">
                 <span className="num text-lg font-extrabold tracking-tight text-price sm:text-xl">{formatUsdFromMinor(row.price_usd_min_minor)}</span>
-                <span className="text-xs font-semibold text-muted-foreground">{t("property.perMonth")}</span>
+                {row.deal_type === "sale"
+                  ? perSqm && <span className="num text-xs font-semibold text-muted-foreground">{perSqm}</span>
+                  : <span className="text-xs font-semibold text-muted-foreground">{t("property.perMonth")}</span>}
                 {approxUzs && <span className="num ml-auto hidden text-xs font-medium text-muted-foreground sm:inline">{approxUzs}</span>}
               </div>
               <PropertyTitle row={row} />
@@ -61,7 +66,7 @@ export function PropertyCardList({ rows, className }: { rows: PropertyRow[]; cla
                 <span className="num flex-none">{formatDate(row.last_seen_at, i18n.language, "datetime")}</span>
               </div>
               <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
-                <StatusPill status={row.status} />
+                <StatusPill status={row.status} deal={row.deal_type} />
                 {row.needs_recheck && <span className={pill("bg-bg text-muted-foreground")}>{t("properties.needsRecheck")}</span>}
                 {row.source_removed && <span className={pill("bg-status-new-bg text-status-new")}>{t("properties.removedBadge")}</span>}
               </div>

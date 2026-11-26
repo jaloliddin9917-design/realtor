@@ -33,7 +33,7 @@ describe("submitRequested", () => {
         // the real lock release is a server call (POST release); mock it so the log flow can be
         // asserted without a backend, and capture the id it releases.
         [releaseFx, async (id: string) => { releasedId = id; }],
-        [fetchQueueFx, async () => MOCK_QUEUE],
+        [fetchQueueFx, async () => ({ items: MOCK_QUEUE, counts: { today: 0, retry: 0, all: 0 } })],
         // the real submit hits POST /properties/{id}/call-log; mock the effect itself so this
         // flow can be asserted without a backend, and capture what it was asked to send.
         [submitFx, async (input: CallLogInput) => { submitted = input; return fakeLogCall(input); }],

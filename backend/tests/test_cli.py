@@ -15,10 +15,11 @@ from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from typer.testing import CliRunner
 
@@ -39,6 +40,7 @@ CLI_TEST_PHONE = "+998900000101"
 CLI_TEST_TELEGRAM_SOURCE = "@cli_test"
 CLI_TEST_OLX_SOURCE = "olx-cli"
 CLI_TEST_REPARSE_SOURCE = "cli-reparse-test"
+CLI_TEST_OLX_SEGMENT_SOURCE = "olx-cli-house-sale"
 CLI_TEST_OLX_DEFAULT_NAME = "arenda-dolgosrochnaya-tashkent"
 FX_TEST_DATE = date(2020, 1, 1)  # sentinel row refresh-fx test writes + cleans up
 CLI_TEST_SOURCE_NAMES = [
@@ -46,6 +48,7 @@ CLI_TEST_SOURCE_NAMES = [
     CLI_TEST_OLX_SOURCE,
     CLI_TEST_REPARSE_SOURCE,
     CLI_TEST_OLX_DEFAULT_NAME,
+    CLI_TEST_OLX_SEGMENT_SOURCE,
 ]
 
 
@@ -362,3 +365,44 @@ def test_refresh_fx(cli_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
     result = runner.invoke(app, ["refresh-fx"])
     assert result.exit_code == 0, result.output
     assert "11800.00" in result.output
+
+
+def test_add_source_records_the_segment_it_crawls(cli_env: None) -> None:
+    from app.cli import app
+    from app.core.db import make_engine
+
+    url = "https://www.olx.uz/nedvizhimost/doma/prodazha/tashkent/"
+    result = runner.invoke(
+        app,
+        [
+            "add-source",
+            "olx",
+            url,
+            "--name",
+            CLI_TEST_OLX_SEGMENT_SOURCE,
+            "--property-type",
+            "house",
+            "--deal-type",
+            "sale",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+
+    async def stored_config() -> dict[str, Any]:
+        engine = make_engine(get_settings().database_url)
+        try:
+            async with AsyncSession(engine) as session:
+                stmt = select(Source.config).where(Source.name == CLI_TEST_OLX_SEGMENT_SOURCE)
+                return dict((await session.execute(stmt)).scalar_one())
+        finally:
+            await engine.dispose()
+
+    assert asyncio.run(stored_config()) == {
+        "url": url,
+        "property_type": "house",
+        "deal_type": "sale",
+    }
+    bad = runner.invoke(
+        app, ["add-source", "olx", url, "--name", "olx-cli-bad", "--property-type", "villa"]
+    )
+    assert bad.exit_code != 0

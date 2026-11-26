@@ -66,12 +66,12 @@ vi.mock("ol/style", () => ({
 vi.mock("ol/control/defaults", () => ({ defaults: vi.fn(() => []) }));
 vi.mock("ol/Overlay", () => ({ default: vi.fn(function MockOverlay() { return { setPosition: vi.fn() }; }) }));
 
-const row: PropertyRow = { id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 2, source_kinds: ["olx", "telegram"], probable_owner: null, photo_url: null, last_status_event: null, latitude: null, longitude: null, location_radius_m: null, location_label: null, building_type: null, is_furnished: null, renovation: null, year_built: null };
+const row: PropertyRow = { id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 2, source_kinds: ["olx", "telegram"], probable_owner: null, photo_url: null, last_status_event: null, latitude: null, longitude: null, location_radius_m: null, location_label: null, building_type: null, is_furnished: null, renovation: null, year_built: null };
 
 async function mount(opts: { page?: PropertyPage; pins?: Pin[]; view?: "list" | "map" } = {}) {
   const scope = fork({
     values: [
-      [$page, opts.page ?? { items: [row], total: 42, page: 1, page_size: 20 }],
+      [$page, opts.page ?? { items: [row], total: 42, page: 1, page_size: 20, segments: [] }],
       [$pins, opts.pins ?? []],
       [$meta, { districts: ["chilonzor", "sergeli"], statuses: ["new", "active", "inactive"], source_kinds: ["olx", "telegram", "manual"], contact_classifications: ["owner", "agent", "unknown"] }],
     ],
@@ -94,7 +94,7 @@ describe("PropertiesPage", () => {
     expect(screen.getByRole("checkbox", { name: "Chilonzor" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Sergeli" })).toBeInTheDocument();
     // shown both in the results header and on the rail's primary CTA (mirrors the mockup)
-    expect(screen.getAllByText("42 ta uy")).toHaveLength(2);
+    expect(screen.getAllByText("42 ta obyekt")).toHaveLength(2);
     expect(screen.getByRole("link", { name: /Chilonzor/ })).toBeInTheDocument();
     expect(screen.getByText("$450")).toBeInTheDocument();
     // 42 rows over a page size of 20 → 3 pages, so the pager is shown
@@ -139,9 +139,9 @@ describe("PropertiesPage", () => {
     // empty rows page never hides it.
     const pin: Pin = {
       id: "p1", latitude: 41.3, longitude: 69.2, price_usd_min_minor: 45000, rooms: 2, status: "active", source_removed: false,
-      district: "chilonzor", area_sqm: 54, floor: 3, total_floors: 9, photo_url: null, location_label: null,
+      district: "chilonzor", area_sqm: 54, floor: 3, total_floors: 9, photo_url: null, location_label: null, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
     };
-    await mount({ view: "map", page: { items: [], total: 0, page: 1, page_size: 20 }, pins: [pin] });
+    await mount({ view: "map", page: { items: [], total: 0, page: 1, page_size: 20, segments: [] }, pins: [pin] });
     // PropertyMap's own chrome renders — the map is not hidden behind the empty-rows state
     expect(screen.getByRole("switch", { name: "Bu hududda qidirish" })).toBeInTheDocument();
     // map mode has no card column, so the plain empty-rows note is not shown

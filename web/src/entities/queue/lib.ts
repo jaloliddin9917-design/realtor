@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { formatPhone } from "@/shared/lib";
-import type { QueueOwner } from "./api";
+import type { QueueItem, QueueOwner } from "./api";
 
 const LOCALES: Record<string, string> = { uz: "uz-Latn-UZ", ru: "ru-RU" };
 
@@ -28,4 +28,19 @@ export function ownerLine(owner: QueueOwner, t: TFunction): string {
   if (owner.classification === "agent") return t("queue.ownerAgent", { count: owner.homeCount ?? 0 });
   if (owner.classification === "owner") return t("queue.ownerPhone", { phone: formatPhone(owner.phone) });
   return t("queue.ownerUnknown");
+}
+
+/** The item's facts in the shape `propertyFacts` (entities/property) reads. */
+export function factsOf(item: QueueItem) {
+  return {
+    property_type: item.propertyType,
+    deal_type: item.dealType,
+    rooms: item.rooms,
+    floor: item.floor,
+    total_floors: item.totalFloors,
+    area_sqm: item.areaSqm,
+    land_area_sotix: item.landAreaSotix,
+    subtypes: item.subtypes,
+    market: item.market,
+  };
 }

@@ -61,8 +61,8 @@ describe("BotMonitorPage", () => {
     await mount(MOCK_BOT_OVERVIEW);
     // the "unclear" row's free-text reply is shown verbatim, and gets two small resolve buttons
     expect(screen.getByText(/hozircha bor, lekin 420 ga/)).toBeInTheDocument();
-    // vacant and taken rows both link "Uyni ochish" back to the list (no fabricated property id)
-    const openLinks = screen.getAllByRole("link", { name: "Uyni ochish" });
+    // vacant and taken rows both link "Obyektni ochish" back to the list (no fabricated property id)
+    const openLinks = screen.getAllByRole("link", { name: "Obyektni ochish" });
     expect(openLinks.length).toBeGreaterThan(0);
     for (const link of openLinks) expect(link).toHaveAttribute("href", "/properties");
   });

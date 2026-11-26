@@ -10,11 +10,11 @@ row (latest check, listings, owner contact, agent names) is gathered in a handfu
 import uuid
 from collections import defaultdict
 from datetime import datetime, timedelta
-from typing import cast
+from typing import Any, cast
 
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select
+from sqlalchemy import ColumnElement, Select, Subquery, and_, case, false, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import defer, selectinload
 
 from app.modules.availability.models import PropertyCheck
 from app.modules.availability.schemas import (
@@ -22,14 +22,17 @@ from app.modules.availability.schemas import (
     AvailabilityStatus,
     LastActivityOut,
     OwnerClassification,
+    QueueCountsOut,
     QueueItemOut,
     QueueOwnerOut,
+    QueueScope,
     QueueSource,
     QueueStateOut,
 )
 from app.modules.contacts.models import Contact
 from app.modules.identity.models import User
 from app.modules.listings.models import Listing, ListingContact, RawListing
+from app.modules.listings.schemas import DealType, PropertyType
 from app.modules.properties.models import Property
 
 NEW_LISTING_CHECK_DAYS = 2
@@ -37,6 +40,7 @@ RECHECK_DAYS = 3
 LOCK_HOURS = 4
 RETRY_HOURS = 20  # "next day" without landing on the same clock time as a fresh recheck
 TAKEN_RECHECK_DAYS = 30
+QUEUE_PAGE_SIZE = 50
 
 RETRY_OUTCOMES = ("no_answer", "call_back")
 
@@ -52,6 +56,8 @@ OUTCOME_LABEL_UZ: dict[str, str] = {
     "do_not_contact": "qo'ng'iroq qilmaslikni so'radi",
     "wrong_number": "noto'g'ri raqam",
 }
+# a sale is "still on sale" / "sold", not "vacant" / "rented out"
+OUTCOME_LABEL_UZ_SALE: dict[str, str] = {"still_available": "sotuvda ekan", "taken": "sotilgan"}
 
 _AVAILABILITY: dict[str, AvailabilityStatus] = {
     "active": "vacant",
@@ -80,18 +86,95 @@ def _is_assigned(now: datetime) -> ColumnElement[bool]:
     )
 
 
-def select_queue(now: datetime) -> Select[tuple[Property, datetime]]:
-    """Every queue member — not source-removed, and either actively assigned or due —
-    ordered by `due_at` ascending."""
-    due = due_at_expr()
-    return (
-        select(Property, due.label("due_at"))
-        .where(
-            Property.source_removed.is_(False),
-            or_(_is_assigned(now), due <= now),
-        )
-        .order_by(due.asc(), Property.id)
+def _latest_per_property(stmt: Select[Any]) -> Select[Any]:
+    """Keep each property's latest check only. One definition, so the Qayta tab (SQL) and the
+    card's kind (Python) can never disagree about which check is the latest."""
+    return stmt.order_by(
+        PropertyCheck.property_id,
+        PropertyCheck.created_at.desc(),
+        PropertyCheck.id.desc(),
+    ).distinct(PropertyCheck.property_id)
+
+
+def _latest_outcome() -> Subquery:
+    """Each property's latest check outcome — what decides a retry."""
+    return _latest_per_property(select(PropertyCheck.property_id, PropertyCheck.outcome)).subquery(
+        "latest_check"
     )
+
+
+def _is_retry_card(now: datetime, latest: Subquery) -> ColumnElement[bool]:
+    """A Qayta card: the latest call needs repeating and nobody holds the property (a held one
+    is somebody's current work) — `_state_out`'s "retry" kind in SQL. Never NULL, so it can be
+    negated: a property with no check yet has a NULL outcome."""
+    return func.coalesce(
+        and_(latest.c.outcome.in_(RETRY_OUTCOMES), not_(func.coalesce(_is_assigned(now), false()))),
+        false(),
+    )
+
+
+def _members(
+    stmt: Select[Any],
+    now: datetime,
+    deal: DealType | None,
+    property_type: PropertyType | None,
+) -> Select[Any]:
+    """Every queue member — not source-removed, and either actively assigned or due — of the
+    requested segment."""
+    stmt = stmt.where(
+        Property.source_removed.is_(False),
+        or_(_is_assigned(now), due_at_expr() <= now),
+    )
+    if deal is not None:
+        stmt = stmt.where(Property.deal_type == deal)
+    if property_type is not None:
+        stmt = stmt.where(Property.property_type == property_type)
+    return stmt
+
+
+def select_queue(
+    now: datetime,
+    *,
+    mine: uuid.UUID | None = None,
+    scope: QueueScope = "all",
+    deal: DealType | None = None,
+    property_type: PropertyType | None = None,
+) -> Select[Any]:
+    """The members of one tab and segment: `mine`'s own claims first, then by `due_at`."""
+    due = due_at_expr()
+    latest = _latest_outcome()
+    retry = _is_retry_card(now, latest)
+    stmt = (
+        select(Property)
+        .options(defer(Property.search_vector))
+        .outerjoin(latest, latest.c.property_id == Property.id)
+    )
+    if scope == "retry":
+        stmt = stmt.where(retry)
+    elif scope == "today":
+        stmt = stmt.where(not_(retry))
+    my_claim = and_(_is_assigned(now), Property.assigned_agent_id == mine)
+    return _members(stmt, now, deal, property_type).order_by(
+        case((my_claim, 0), else_=1), due.asc(), Property.id
+    )
+
+
+async def queue_counts(
+    session: AsyncSession,
+    now: datetime,
+    *,
+    deal: DealType | None = None,
+    property_type: PropertyType | None = None,
+) -> QueueCountsOut:
+    """How many items each tab holds in this segment — the tab labels, whatever page is shown."""
+    latest = _latest_outcome()
+    stmt = (
+        select(func.count(), func.count().filter(_is_retry_card(now, latest)))
+        .select_from(Property)
+        .outerjoin(latest, latest.c.property_id == Property.id)
+    )
+    total, retry = (await session.execute(_members(stmt, now, deal, property_type))).one()
+    return QueueCountsOut(today=total - retry, retry=retry, all=total)
 
 
 async def latest_checks(
@@ -100,15 +183,8 @@ async def latest_checks(
     """The most recent `PropertyCheck` per property (DISTINCT ON), keyed by property id."""
     if not property_ids:
         return {}
-    stmt = (
-        select(PropertyCheck)
-        .where(PropertyCheck.property_id.in_(property_ids))
-        .order_by(
-            PropertyCheck.property_id,
-            PropertyCheck.created_at.desc(),
-            PropertyCheck.id.desc(),
-        )
-        .distinct(PropertyCheck.property_id)
+    stmt = _latest_per_property(
+        select(PropertyCheck).where(PropertyCheck.property_id.in_(property_ids))
     )
     rows = (await session.execute(stmt)).scalars().all()
     return {c.property_id: c for c in rows}
@@ -225,30 +301,33 @@ def _last_activity(
     if check is None:
         return LastActivityOut(text="Hech kim hali aloqa qilmagan", at=prop.last_seen_at)
     name = names.get(check.agent_id, "") if check.agent_id is not None else ""
-    label = OUTCOME_LABEL_UZ.get(check.outcome, check.outcome)
+    labels = (
+        {**OUTCOME_LABEL_UZ, **OUTCOME_LABEL_UZ_SALE}
+        if prop.deal_type == "sale"
+        else OUTCOME_LABEL_UZ
+    )
+    label = labels.get(check.outcome, check.outcome)
     text = f"{name} — {label}" if name else label
     return LastActivityOut(text=text, at=check.created_at)
 
 
 async def assemble_items(
     session: AsyncSession,
-    props: list[tuple[Property, datetime]],
+    props: list[Property],
     user: User,
     now: datetime,
-    checks: dict[uuid.UUID, PropertyCheck] | None = None,
 ) -> list[QueueItemOut]:
-    """Turn queue-member property rows into `QueueItemOut`s, batching every follow-up read."""
+    """Turn queue-member properties into `QueueItemOut`s, batching every follow-up read."""
     if not props:
         return []
-    ids = [p.id for p, _ in props]
-    if checks is None:
-        checks = await latest_checks(session, ids)
+    ids = [p.id for p in props]
+    checks = await latest_checks(session, ids)
     listings_map = await _listings_by_property(session, ids)
     listing_phones = await _listing_phones(
         session, [listing.id for listings in listings_map.values() for listing in listings]
     )
 
-    owner_ids = {p.probable_owner_contact_id for p, _ in props if p.probable_owner_contact_id}
+    owner_ids = {p.probable_owner_contact_id for p in props if p.probable_owner_contact_id}
     owners: dict[uuid.UUID, Contact] = {}
     if owner_ids:
         owners = {
@@ -259,7 +338,7 @@ async def assemble_items(
         }
 
     user_ids: set[uuid.UUID] = set()
-    for prop, _ in props:
+    for prop in props:
         if (
             prop.assigned_agent_id is not None
             and prop.assignment_expires_at is not None
@@ -277,7 +356,7 @@ async def assemble_items(
         }
 
     items: list[QueueItemOut] = []
-    for prop, _due in props:
+    for prop in props:
         check = checks.get(prop.id)
         listings = listings_map.get(prop.id, [])
         best = _best_listing(listings)
@@ -315,6 +394,11 @@ async def assemble_items(
                 last_activity=_last_activity(prop, check, names),
                 state=_state_out(prop, user, check, now, assignee_name),
                 source=_primary_source(listings),
+                property_type=cast(PropertyType, prop.property_type),
+                deal_type=cast(DealType, prop.deal_type),
+                land_area_sotix=prop.land_area_sotix,
+                subtypes=list(prop.subtypes),
+                market=prop.market,
             )
         )
     return items

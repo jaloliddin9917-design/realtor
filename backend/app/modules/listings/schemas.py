@@ -13,6 +13,12 @@ from app.modules.listings.models import CrawlRun, FxRate, Source
 SourceKind = Literal["olx", "telegram", "manual"]
 # every value `pipeline.run_source` and `worker.loop` write to `sources.status`
 SourceStatus = Literal["ok", "failing", "login_required", "paused", "misconfigured"]
+# The six segments the app tracks (spec 2026-10-18-listing-types): what kind of property, and
+# whether it is offered for rent or for sale.
+PropertyType = Literal["apartment", "house", "commercial"]
+DealType = Literal["rent", "sale"]
+PROPERTY_TYPES: tuple[PropertyType, ...] = ("apartment", "house", "commercial")
+DEAL_TYPES: tuple[DealType, ...] = ("rent", "sale")
 
 
 class CrawlRunOut(BaseModel):

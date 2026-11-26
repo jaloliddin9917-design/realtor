@@ -44,7 +44,9 @@ export function resultingStatus(outcome: CallOutcome): ResultingStatus {
 }
 
 /** `call.outcome.<value>` — the i18n key for one outcome's button/status label. */
-export const outcomeKey = (o: CallOutcome): string => `call.outcome.${o}`;
+/** The outcome in the words of the deal: "still available" is "Sotuvda" for a sale, "taken" "Sotilgan". */
+export const outcomeKey = (o: CallOutcome, deal: string = "rent"): string =>
+  deal === "sale" && (o === "still_available" || o === "taken") ? `call.outcomeSale.${o}` : `call.outcome.${o}`;
 
 // ---- real API ----
 type CheckOut = Schemas["CheckOut"];

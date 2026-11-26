@@ -1,7 +1,8 @@
 import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
 import { $meta } from "@/entities/meta";
-import type { QueueItem } from "@/entities/queue";
+import { propertyFacts } from "@/entities/property";
+import { factsOf, type QueueItem } from "@/entities/queue";
 import { districtKey } from "@/shared/i18n";
 import { formatMoney, formatUsdFromMinor } from "@/shared/lib";
 
@@ -18,11 +19,12 @@ export function CallHeader({ item }: { item: QueueItem }) {
   // (or the backend has never fetched one), the so'm line is simply not shown.
   const meta = useUnit($meta);
   const fx = meta?.fx ?? null;
+  const facts = propertyFacts(factsOf(item), t, lang);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="text-base font-semibold">
-        {t(districtKey(item.district))}, {item.subArea} · {t("call.rooms", { count: item.rooms })} · #{item.id}
+        {t(districtKey(item.district))}, {item.subArea}{facts[0] && ` · ${facts[0]}`} · #{item.id}
       </div>
 
       <div className="hidden grid-cols-[2fr_1fr] gap-1.5 lg:grid lg:grid-rows-[160px_160px]">
@@ -36,10 +38,10 @@ export function CallHeader({ item }: { item: QueueItem }) {
       <div className="flex flex-col gap-1.5 rounded-card border border-line bg-surface p-3.5">
         <div className="flex flex-wrap items-baseline gap-1.5">
           <span className="num text-[22px] font-bold">{formatUsdFromMinor(item.priceUsd * 100)}</span>
-          <span className="text-xs text-muted-foreground">{t("call.perMonth")}</span>
+          {item.dealType !== "sale" && <span className="text-xs text-muted-foreground">{t("call.perMonth")}</span>}
           {fx && <span className="num text-sm text-muted-foreground">{t("call.approxSum", { amount: formatMoney(item.priceUsd * Number(fx.usd_uzs) * 100, "UZS", lang) })}</span>}
         </div>
-        <div className="text-sm text-muted-foreground">{t("call.attrs", { rooms: item.rooms, floor: item.floor, total: item.totalFloors, area: Math.round(item.areaSqm) })}</div>
+        {facts.length > 0 && <div className="text-sm text-muted-foreground">{facts.join(" · ")}</div>}
       </div>
     </div>
   );

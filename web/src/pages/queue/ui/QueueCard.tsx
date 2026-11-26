@@ -1,9 +1,10 @@
 import { Link } from "atomic-router-react";
 import { Check, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { formatTime, type OwnerClassification, type QueueItem, type QueueStateKind, relativeLabel } from "@/entities/queue";
+import { propertyFacts } from "@/entities/property";
+import { factsOf, formatTime, type OwnerClassification, type QueueItem, type QueueStateKind, relativeLabel } from "@/entities/queue";
 import { TakeButton } from "@/features/queue/take";
-import { classificationKey, districtKey, kindKey } from "@/shared/i18n";
+import { classificationKey, dealKey, districtKey, kindKey, propertyTypeKey } from "@/shared/i18n";
 import { cn, formatPhone, formatUsdFromMinor } from "@/shared/lib";
 import { routes } from "@/shared/router";
 import { Button, buttonVariants } from "@/shared/ui/button";
@@ -48,18 +49,19 @@ export function QueueCard({ item }: { item: QueueItem }) {
       </div>
 
       <div>
+        <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t(propertyTypeKey(item.propertyType))} · {t(dealKey(item.dealType))}</div>
         <div className="font-semibold tracking-tight">{t(districtKey(item.district))}, {item.subArea}</div>
-        <div className="text-xs text-muted-foreground">{t("queue.attrs", { rooms: item.rooms, floor: item.floor, total: item.totalFloors, area: Math.round(item.areaSqm) })}</div>
+        <div className="text-xs text-muted-foreground">{propertyFacts(factsOf(item), t, lang).join(" · ")}</div>
       </div>
 
       <div className="flex items-baseline gap-1.5">
         <span className="num text-xl font-extrabold text-price">{formatUsdFromMinor(item.priceUsd * 100)}</span>
-        <span className="text-xs text-muted-foreground">{t("queue.perMonth")}</span>
+        {item.dealType !== "sale" && <span className="text-xs text-muted-foreground">{t("queue.perMonth")}</span>}
       </div>
 
       {state.kind === "mine" && item.availability.status === "vacant" && (
         <span className="inline-flex h-6 w-fit items-center gap-1.5 rounded-full bg-status-active-bg px-2.5 text-xs font-semibold text-status-active">
-          <span className="size-[7px] rounded-full bg-current" />{t("queue.availabilityVacant", { time: relativeLabel(item.availability.at, lang, t) })}
+          <span className="size-[7px] rounded-full bg-current" />{t(item.dealType === "sale" ? "queue.availabilityOnSale" : "queue.availabilityVacant", { time: relativeLabel(item.availability.at, lang, t) })}
         </span>
       )}
 

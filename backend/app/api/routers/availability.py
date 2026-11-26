@@ -6,13 +6,22 @@ can freeze it. Mutations commit in the router, matching `properties.set_property
 
 import uuid
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Query, Response
 
 from app.api.deps import CurrentUser, SessionDep
 from app.api.problems import PROBLEM_422, problem_response
-from app.modules.availability.schemas import CallLogIn, CheckOut, QueueItemOut, QueueScope
+from app.modules.availability.query import QUEUE_PAGE_SIZE, queue_counts
+from app.modules.availability.schemas import (
+    CallLogIn,
+    CheckOut,
+    QueueItemOut,
+    QueuePageOut,
+    QueueScope,
+)
 from app.modules.availability.service import build_queue, log_check, release, take
+from app.modules.listings.schemas import DealType, PropertyType
 
 router = APIRouter(tags=["queue"])
 
@@ -20,11 +29,29 @@ _LOCKED = problem_response("another agent holds this property")
 _UNKNOWN_PROPERTY = problem_response("unknown property")
 
 
-@router.get("/queue", response_model=list[QueueItemOut], responses=PROBLEM_422)
+@router.get("/queue", response_model=QueuePageOut, responses=PROBLEM_422)
 async def get_queue(
-    session: SessionDep, user: CurrentUser, scope: QueueScope = "all"
-) -> list[QueueItemOut]:
-    return await build_queue(session, user, scope, datetime.now(UTC))
+    session: SessionDep,
+    user: CurrentUser,
+    scope: QueueScope = "all",
+    deal: Annotated[DealType | None, Query()] = None,
+    property_type: Annotated[PropertyType | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = QUEUE_PAGE_SIZE,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> QueuePageOut:
+    now = datetime.now(UTC)
+    items = await build_queue(
+        session,
+        user,
+        scope,
+        now,
+        deal=deal,
+        property_type=property_type,
+        limit=limit,
+        offset=offset,
+    )
+    counts = await queue_counts(session, now, deal=deal, property_type=property_type)
+    return QueuePageOut(items=items, counts=counts)
 
 
 @router.post(

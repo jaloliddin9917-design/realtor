@@ -5,7 +5,7 @@ import { $tokens, sessionRestored } from "@/entities/session";
 import { fetchPinsFx, fetchPropertiesFx } from "@/entities/property";
 import { i18n, i18nReady } from "@/shared/i18n";
 import { controls, router, routes } from "@/shared/router";
-import { $activeFilterCount, $advancedCount, $bounds, $district, $hoveredId, $page, $pageCount, $q, $query, $rooms, $searchArea, $view, advancedReset, areaChanged, boundsChanged, buildingTypeToggled, districtToggled, filtersCleared, floorChanged, furnishedChanged, hasPhotosToggled, hovered, notFirstFloorToggled, notTopFloorToggled, ownerOnlyToggled, pageChanged, postedWithinChanged, priceChanged, renovationToggled, roomsToggled, searchAreaToggled, searchChanged, viewChanged } from "./model";
+import { $activeFilterCount, $advancedCount, $bounds, $district, $hoveredId, $page, $pageCount, $q, $query, $rooms, $searchArea, $view, advancedReset, areaChanged, boundsChanged, buildingTypeToggled, dealChanged, districtToggled, filtersCleared, floorChanged, furnishedChanged, hasPhotosToggled, hovered, notFirstFloorToggled, notTopFloorToggled, ownerOnlyToggled, pageChanged, postedWithinChanged, priceChanged, renovationToggled, roomsToggled, searchAreaToggled, searchChanged, typeChanged, viewChanged } from "./model";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -36,7 +36,7 @@ describe("filters ↔ URL", () => {
     const scope = fork({ values: [[$tokens, { access: "a", refresh: "r" }]] });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, page: 1, page_size: 20 }), { status: 200, headers: { "content-type": "application/json" } })));
     await openList(scope, "/properties?district=chilonzor,yunusobod&rooms=2&price_min=300&status=active&sort=price_asc&page=2");
-    expect(scope.getState($query)).toEqual({ district: ["chilonzor", "yunusobod"], rooms: [2], price_min: 300, price_max: undefined, status: ["active"], source: undefined, owner_only: false, removed: false, q: undefined, sort: "price_asc", page: 2, page_size: 20 });
+    expect(scope.getState($query)).toEqual({ deal: "rent", district: ["chilonzor", "yunusobod"], rooms: [2], price_min: 300, price_max: undefined, status: ["active"], source: undefined, owner_only: false, removed: false, q: undefined, sort: "price_asc", page: 2, page_size: 20 });
   });
 
   it("writes filter changes back to the URL and resets the page", async () => {
@@ -321,5 +321,63 @@ describe("$activeFilterCount", () => {
     await allSettled(ownerOnlyToggled, { scope });
     await allSettled(areaChanged, { scope, params: { min: "40", max: "" } });
     expect(scope.getState($activeFilterCount)).toBe(5);
+  });
+});
+
+describe("deal and type", () => {
+  beforeAll(() => i18nReady);
+  const ok = () => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, page: 1, page_size: 20, segments: [] }), { status: 200, headers: { "content-type": "application/json" } })));
+  const scopeWithToken = () => fork({ values: [[$tokens, { access: "a", refresh: "r" }]] });
+
+  it("defaults to rent with every type and keeps the URL bare", async () => {
+    const scope = scopeWithToken();
+    ok();
+    const history = await openList(scope);
+    expect(scope.getState($query)).toMatchObject({ deal: "rent", property_type: undefined });
+    expect(history.location.search).toBe("");
+  });
+
+  it("reads deal, type, land and kinds from the URL", async () => {
+    const scope = scopeWithToken();
+    ok();
+    await openList(scope, "/properties?deal=sale&type=house&land_min=4,5&land_max=8&subtype=cottage,dacha");
+    expect(scope.getState($query)).toMatchObject({ deal: "sale", property_type: "house", land_min: 4.5, land_max: 8, subtype: ["cottage", "dacha"] });
+  });
+
+  it("writes the segment to the URL and goes back to page 1", async () => {
+    const scope = scopeWithToken();
+    ok();
+    const history = await openList(scope, "/properties?page=3");
+    await allSettled(dealChanged, { scope, params: "sale" });
+    await allSettled(typeChanged, { scope, params: "commercial" });
+    expect(history.location.search).toContain("deal=sale");
+    expect(history.location.search).toContain("type=commercial");
+    expect(history.location.search).not.toContain("page=3");
+  });
+
+  it("switching type clears the filters the new type does not have", async () => {
+    const scope = scopeWithToken();
+    ok();
+    await openList(scope, "/properties?type=house&land_min=4&subtype=cottage&rooms=3");
+    await allSettled(typeChanged, { scope, params: "commercial" });
+    expect(scope.getState($query)).toMatchObject({ property_type: "commercial", land_min: undefined, subtype: undefined, rooms: [] });
+    await allSettled(notFirstFloorToggled, { scope });
+    await allSettled(typeChanged, { scope, params: "house" });
+    expect(scope.getState($query).not_first_floor).toBeUndefined();
+  });
+
+  it("switching deal clears only the price range", async () => {
+    const scope = scopeWithToken();
+    ok();
+    await openList(scope, "/properties?price_min=300&price_max=900&district=chilonzor");
+    await allSettled(dealChanged, { scope, params: "sale" });
+    expect(scope.getState($query)).toMatchObject({ deal: "sale", price_min: undefined, price_max: undefined, district: ["chilonzor"] });
+  });
+
+  it("counts a land range as one active filter and the kinds as one", async () => {
+    const scope = scopeWithToken();
+    ok();
+    await openList(scope, "/properties?type=house&land_min=4&land_max=8&subtype=cottage,dacha");
+    expect(scope.getState($activeFilterCount)).toBe(2);
   });
 });

@@ -6,6 +6,7 @@ const side: DuplicatePair["a"] = {
   sourceKind: "olx", sourceLabel: "OLX.uz", postedAt: null, title: "t", priceUsdMinor: null,
   rooms: 2, floor: 1, totalFloors: 5, areaSqm: 40, district: "chilonzor", description: "d",
   phone: "", classification: "unknown", photos: [],
+  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null,
 };
 const pair = (id: string, score: number): DuplicatePair => ({ id, score, createdAt: new Date().toISOString(), a: side, b: side, breakdown: [] });
 

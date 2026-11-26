@@ -122,11 +122,11 @@ async function waitForMap() {
 
 const PIN_A: Pin = {
   id: "p1", latitude: 41.3, longitude: 69.2, price_usd_min_minor: 45000, rooms: 2, status: "active", source_removed: false,
-  district: "chilonzor", area_sqm: 54, floor: 3, total_floors: 9, photo_url: "https://example.com/photo.jpg", location_label: null,
+  district: "chilonzor", area_sqm: 54, floor: 3, total_floors: 9, photo_url: "https://example.com/photo.jpg", location_label: null, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
 };
 const PIN_B: Pin = {
   id: "p2", latitude: 41.31, longitude: 69.21, price_usd_min_minor: 80000, rooms: 3, status: "new", source_removed: false,
-  district: null, area_sqm: null, floor: null, total_floors: null, photo_url: null, location_label: "Yunusobod tumani",
+  district: null, area_sqm: null, floor: null, total_floors: null, photo_url: null, location_label: "Yunusobod tumani", property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
 };
 
 async function mount(pins: Pin[] = [PIN_A, PIN_B]) {
@@ -240,4 +240,19 @@ test("forwards $hoveredId into the map so the matching pin glows", async () => {
 test("shows the no-coordinates state once pins have loaded empty", async () => {
   await mount([]);
   expect(await screen.findByText("Koordinatalar yo'q")).toBeInTheDocument();
+});
+
+test("a sale pin's popup shows its total and price per m², not a monthly rent", async () => {
+  await mount([{ ...PIN_A, deal_type: "sale", price_usd_min_minor: 6609500, area_sqm: 30 }]);
+  await waitForMap();
+  const innerFeature = { getId: () => "p1" };
+  const clusterFeature = {
+    get: (key: string) => (key === "features" ? [innerFeature] : undefined),
+    getGeometry: () => ({ getCoordinates: () => [0, 0] }),
+  };
+  forEachFeatureAtPixel.mockImplementation((_pixel: unknown, cb: (f: unknown) => unknown) => cb(clusterFeature));
+  act(() => { getHandler("click")({ pixel: [10, 10] }); });
+  expect(screen.getByText("$66 095")).toBeInTheDocument();
+  expect(screen.getByText("$2 203/m²")).toBeInTheDocument();
+  expect(screen.queryByText("/ oy")).not.toBeInTheDocument();
 });

@@ -17,7 +17,7 @@ const section = "flex flex-col gap-3 rounded-card border border-line bg-surface 
 const sectionTitle = "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
 
 /** The outcome/conditions/note/next-check form for one queue item's call — features/call/log-result. */
-export function LogResultForm({ queueItemId }: { queueItemId: string }) {
+export function LogResultForm({ queueItemId, deal = "rent" }: { queueItemId: string; deal?: "rent" | "sale" }) {
   const { t } = useTranslation();
   const [outcome, foreigners, familyOnly, deposit, note, nextCheck, nextCheckDate, resultingStatus, pending] = useUnit([
     $outcome, $foreigners, $familyOnly, $deposit, $note, $nextCheck, $nextCheckDate, $resultingStatus, submitFx.pending,
@@ -27,7 +27,7 @@ export function LogResultForm({ queueItemId }: { queueItemId: string }) {
   ]);
   // resultingStatus is only "taken" or "unchanged" once an outcome is picked, so the non-null
   // assertion below is never exercised while outcome is actually null (see call.save's default).
-  const statusLabel = t(resultingStatus === "vacant" ? "call.statusVacant" : outcomeKey(outcome!));
+  const statusLabel = t(resultingStatus === "vacant" ? (deal === "sale" ? "call.statusOnSale" : "call.statusVacant") : outcomeKey(outcome!, deal));
 
   return (
     <div className="flex flex-col gap-3">
@@ -36,7 +36,7 @@ export function LogResultForm({ queueItemId }: { queueItemId: string }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {OUTCOMES.map((o) => (
             <Button key={o} type="button" variant={outcome === o ? "default" : "outline"} aria-pressed={outcome === o} onClick={() => changeOutcome(o)}>
-              {t(outcomeKey(o))}
+              {t(outcomeKey(o, deal))}
             </Button>
           ))}
         </div>

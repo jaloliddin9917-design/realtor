@@ -42,6 +42,13 @@ class ParsedListing(BaseModel):
     renovation: str | None = None
     year_built: int | None = None
     attributes: dict[str, Any] = {}
+    # None = the payload did not say; the pipeline then takes the source's (process_raw) and
+    # persist_parsed falls back to a rent apartment
+    property_type: str | None = None
+    deal_type: str | None = None
+    land_area_sotix: float | None = None
+    subtypes: list[str] = []
+    market: str | None = None
 
 
 def _confidence(p: "ParsedListing") -> float:
@@ -105,6 +112,11 @@ def parse_text(
         year_built=s.get("year_built"),
         business_account=s.get("business_account"),
         attributes=s.get("attributes") or {},
+        property_type=s.get("property_type"),
+        deal_type=s.get("deal_type"),
+        land_area_sotix=s.get("land_area_sotix"),
+        subtypes=s.get("subtypes") or [],
+        market=s.get("market"),
     )
     p.owner_marker, p.agent_marker = extract_markers(clean)
     p.parse_confidence = _confidence(p)

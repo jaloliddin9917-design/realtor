@@ -786,6 +786,11 @@ export interface components {
             address_text: string | null;
             /** Area Sqm */
             area_sqm: number | null;
+            /**
+             * Deal Type
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
             /** Description */
             description: string;
             /** District */
@@ -799,6 +804,10 @@ export interface components {
             first_seen_at: string;
             /** Floor */
             floor: number | null;
+            /** Land Area Sotix */
+            land_area_sotix: number | null;
+            /** Market */
+            market: string | null;
             owner: components["schemas"]["DuplicateOwnerOut"] | null;
             /** Photos */
             photos: string[];
@@ -807,9 +816,16 @@ export interface components {
             price: components["schemas"]["PriceOut"];
             /** Property Id */
             property_id: string | null;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
             /** Rooms */
             rooms: number | null;
             source: components["schemas"]["SourceRef"];
+            /** Subtypes */
+            subtypes: string[];
             /** Title */
             title: string;
             /** Total Floors */
@@ -1083,6 +1099,11 @@ export interface components {
         PinOut: {
             /** Area Sqm */
             area_sqm: number | null;
+            /**
+             * Deal Type
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
             /** District */
             district: string | null;
             /** Floor */
@@ -1092,16 +1113,25 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Land Area Sotix */
+            land_area_sotix: number | null;
             /** Latitude */
             latitude: number;
             /** Location Label */
             location_label: string | null;
             /** Longitude */
             longitude: number;
+            /** Market */
+            market: string | null;
             /** Photo Url */
             photo_url: string | null;
             /** Price Usd Min Minor */
             price_usd_min_minor: number | null;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
             /** Rooms */
             rooms: number | null;
             /** Source Removed */
@@ -1111,6 +1141,8 @@ export interface components {
              * @enum {string}
              */
             status: "new" | "active" | "inactive";
+            /** Subtypes */
+            subtypes: string[];
             /** Total Floors */
             total_floors: number | null;
         };
@@ -1158,6 +1190,11 @@ export interface components {
             area_sqm: number | null;
             /** Building Type */
             building_type: string | null;
+            /**
+             * Deal Type
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
             /** District */
             district: string | null;
             /** Duplicates */
@@ -1176,6 +1213,8 @@ export interface components {
             id: string;
             /** Is Furnished */
             is_furnished: boolean | null;
+            /** Land Area Sotix */
+            land_area_sotix: number | null;
             /**
              * Last Seen At
              * Format: date-time
@@ -1194,6 +1233,8 @@ export interface components {
             location_radius_m: number | null;
             /** Longitude */
             longitude: number | null;
+            /** Market */
+            market: string | null;
             /** Needs Recheck */
             needs_recheck: boolean;
             /** Photo Url */
@@ -1201,6 +1242,11 @@ export interface components {
             /** Price Usd Min Minor */
             price_usd_min_minor: number | null;
             probable_owner: components["schemas"]["OwnerOut"] | null;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
             /** Renovation */
             renovation: string | null;
             /** Rooms */
@@ -1216,6 +1262,8 @@ export interface components {
             status: "new" | "active" | "inactive";
             /** Status Events */
             status_events: components["schemas"]["StatusEventOut"][];
+            /** Subtypes */
+            subtypes: string[];
             /** Total Floors */
             total_floors: number | null;
             /** Year Built */
@@ -1229,6 +1277,8 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+            /** Segments */
+            segments: components["schemas"]["SegmentCount"][];
             /** Total */
             total: number;
         };
@@ -1238,6 +1288,11 @@ export interface components {
             area_sqm: number | null;
             /** Building Type */
             building_type: string | null;
+            /**
+             * Deal Type
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
             /** District */
             district: string | null;
             /**
@@ -1254,6 +1309,8 @@ export interface components {
             id: string;
             /** Is Furnished */
             is_furnished: boolean | null;
+            /** Land Area Sotix */
+            land_area_sotix: number | null;
             /**
              * Last Seen At
              * Format: date-time
@@ -1270,6 +1327,8 @@ export interface components {
             location_radius_m: number | null;
             /** Longitude */
             longitude: number | null;
+            /** Market */
+            market: string | null;
             /** Needs Recheck */
             needs_recheck: boolean;
             /** Photo Url */
@@ -1277,6 +1336,11 @@ export interface components {
             /** Price Usd Min Minor */
             price_usd_min_minor: number | null;
             probable_owner: components["schemas"]["OwnerOut"] | null;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
             /** Renovation */
             renovation: string | null;
             /** Rooms */
@@ -1290,23 +1354,46 @@ export interface components {
              * @enum {string}
              */
             status: "new" | "active" | "inactive";
+            /** Subtypes */
+            subtypes: string[];
             /** Total Floors */
             total_floors: number | null;
             /** Year Built */
             year_built: number | null;
+        };
+        /**
+         * QueueCountsOut
+         * @description How many items each tab holds under the requested segment.
+         */
+        QueueCountsOut: {
+            /** All */
+            all: number;
+            /** Retry */
+            retry: number;
+            /** Today */
+            today: number;
         };
         /** QueueItemOut */
         QueueItemOut: {
             /** Area Sqm */
             area_sqm: number | null;
             availability: components["schemas"]["AvailabilityOut"];
+            /**
+             * Deal Type
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
             /** District */
             district: string | null;
             /** Floor */
             floor: number | null;
             /** Id */
             id: string;
+            /** Land Area Sotix */
+            land_area_sotix: number | null;
             last_activity: components["schemas"]["LastActivityOut"];
+            /** Market */
+            market: string | null;
             owner: components["schemas"]["QueueOwnerOut"];
             /** Price Usd */
             price_usd: number;
@@ -1315,6 +1402,11 @@ export interface components {
              * Format: uuid
              */
             property_id: string;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
             /** Rooms */
             rooms: number | null;
             /**
@@ -1325,6 +1417,8 @@ export interface components {
             state: components["schemas"]["QueueStateOut"];
             /** Sub Area */
             sub_area: string;
+            /** Subtypes */
+            subtypes: string[];
             /** Total Floors */
             total_floors: number | null;
         };
@@ -1339,6 +1433,12 @@ export interface components {
             home_count: number | null;
             /** Phone */
             phone: string;
+        };
+        /** QueuePageOut */
+        QueuePageOut: {
+            counts: components["schemas"]["QueueCountsOut"];
+            /** Items */
+            items: components["schemas"]["QueueItemOut"][];
         };
         /** QueueStateOut */
         QueueStateOut: {
@@ -1409,6 +1509,16 @@ export interface components {
             telegram_per_day: number | null;
             /** Telegram Per Hour */
             telegram_per_hour: number | null;
+        };
+        /** SegmentCount */
+        SegmentCount: {
+            /** Count */
+            count: number;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
         };
         /** SourceCreateIn */
         SourceCreateIn: {
@@ -2227,6 +2337,9 @@ export interface operations {
     list_properties_endpoint_api_v1_properties_get: {
         parameters: {
             query?: {
+                sort?: "last_seen" | "first_seen" | "price_asc" | "price_desc";
+                page?: number;
+                page_size?: number;
                 district?: string[] | null;
                 rooms?: number[] | null;
                 /** @description whole USD */
@@ -2254,9 +2367,14 @@ export interface operations {
                 max_lat?: number | null;
                 max_lon?: number | null;
                 q?: string | null;
-                sort?: "last_seen" | "first_seen" | "price_asc" | "price_desc";
-                page?: number;
-                page_size?: number;
+                deal?: ("rent" | "sale") | null;
+                property_type?: ("apartment" | "house" | "commercial") | null;
+                /** @description sotix */
+                land_min?: number | null;
+                /** @description sotix */
+                land_max?: number | null;
+                /** @description any of these kinds */
+                subtype?: string[] | null;
             };
             header?: never;
             path?: never;
@@ -2307,13 +2425,15 @@ export interface operations {
             query?: {
                 district?: string[] | null;
                 rooms?: number[] | null;
+                /** @description whole USD */
                 price_min?: number | null;
+                /** @description whole USD */
                 price_max?: number | null;
                 status?: ("new" | "active" | "inactive")[] | null;
                 source?: ("olx" | "telegram" | "manual") | null;
                 owner_only?: boolean;
+                /** @description include properties removed at the source */
                 removed?: boolean;
-                q?: string | null;
                 area_min?: number | null;
                 area_max?: number | null;
                 floor_min?: number | null;
@@ -2329,6 +2449,15 @@ export interface operations {
                 min_lon?: number | null;
                 max_lat?: number | null;
                 max_lon?: number | null;
+                q?: string | null;
+                deal?: ("rent" | "sale") | null;
+                property_type?: ("apartment" | "house" | "commercial") | null;
+                /** @description sotix */
+                land_min?: number | null;
+                /** @description sotix */
+                land_max?: number | null;
+                /** @description any of these kinds */
+                subtype?: string[] | null;
             };
             header?: never;
             path?: never;
@@ -2560,6 +2689,10 @@ export interface operations {
         parameters: {
             query?: {
                 scope?: "all" | "today" | "retry";
+                deal?: ("rent" | "sale") | null;
+                property_type?: ("apartment" | "house" | "commercial") | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -2573,7 +2706,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QueueItemOut"][];
+                    "application/json": components["schemas"]["QueuePageOut"];
                 };
             };
             /** @description missing, invalid or expired token; or inactive user */

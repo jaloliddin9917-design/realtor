@@ -29,6 +29,7 @@ from app.modules.identity.models import User
 from app.modules.identity.service import create_user as create_user_service
 from app.modules.listings.fx import refresh_rate
 from app.modules.listings.models import RawListing, Source
+from app.modules.listings.schemas import DEAL_TYPES, PROPERTY_TYPES
 
 app = typer.Typer(help="Realtor CRM operator commands", no_args_is_help=True)
 
@@ -134,10 +135,24 @@ def add_source(
     target: str = typer.Argument(..., help="@peer or category url"),
     name: str | None = typer.Option(None),
     interval: int = typer.Option(900),
+    property_type: str | None = typer.Option(
+        None, help="apartment | house | commercial (unset = apartment)"
+    ),
+    deal_type: str | None = typer.Option(None, help="rent | sale (unset = rent)"),
 ) -> None:
     if kind not in ("telegram", "olx"):
         raise typer.BadParameter("kind must be telegram or olx")
-    config = {"peer": target} if kind == "telegram" else {"url": target}
+    if property_type is not None and property_type not in PROPERTY_TYPES:
+        raise typer.BadParameter("property type must be apartment, house or commercial")
+    if deal_type is not None and deal_type not in DEAL_TYPES:
+        raise typer.BadParameter("deal type must be rent or sale")
+    config: dict[str, str] = {"peer": target} if kind == "telegram" else {"url": target}
+    # the segment this source crawls: the pipeline's fallback for a payload that does not say
+    # its own, and how a pasted ad finds the source that crawls its category
+    if property_type is not None:
+        config["property_type"] = property_type
+    if deal_type is not None:
+        config["deal_type"] = deal_type
     source_name = name or (target if kind == "telegram" else _default_olx_name(target))
 
     async def go(session: AsyncSession) -> None:

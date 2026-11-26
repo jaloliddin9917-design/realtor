@@ -7,6 +7,9 @@ export type Pin = Schemas["PinOut"];
 export type StatusEvent = Schemas["StatusEventOut"];
 export type PropertyStatus = PropertyRow["status"];
 export type SortKey = "last_seen" | "first_seen" | "price_asc" | "price_desc";
+export type PropertyType = PropertyRow["property_type"];
+export type DealType = PropertyRow["deal_type"];
+export type SegmentCount = Schemas["SegmentCount"];
 
 /** The `/api/v1/properties` query params, with the multi-value ones always present as arrays. */
 export interface PropertyQuery {
@@ -30,6 +33,11 @@ export interface PropertyQuery {
   renovation?: string[];
   posted_within?: "24h" | "3d" | "7d";
   has_photos?: boolean;
+  deal?: DealType;
+  property_type?: PropertyType;
+  land_min?: number;
+  land_max?: number;
+  subtype?: string[];
   min_lat?: number;
   min_lon?: number;
   max_lat?: number;
@@ -51,6 +59,7 @@ export function fetchProperties(query: PropertyQuery): Promise<PropertyPage> {
         status: query.status.length ? query.status : undefined,
         building_type: query.building_type?.length ? query.building_type : undefined,
         renovation: query.renovation?.length ? query.renovation : undefined,
+        subtype: query.subtype?.length ? query.subtype : undefined,
       },
     },
   }));
@@ -72,6 +81,8 @@ export function fetchPins(query: PropertyQuery): Promise<Pin[]> {
         building_type: query.building_type?.length ? query.building_type : undefined,
         furnished: query.furnished, renovation: query.renovation?.length ? query.renovation : undefined,
         posted_within: query.posted_within, has_photos: query.has_photos,
+        deal: query.deal, property_type: query.property_type, land_min: query.land_min, land_max: query.land_max,
+        subtype: query.subtype?.length ? query.subtype : undefined,
         min_lat: query.min_lat, min_lon: query.min_lon, max_lat: query.max_lat, max_lon: query.max_lon,
       },
     },

@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.modules.listings.schemas import DealType, PropertyType
+
 # The frontend's six call outcomes plus `still_available` (the positive "yes, it's free"
 # result the web folds into its default). `resulting_status` collapses these to three.
 CallOutcome = Literal[
@@ -68,6 +70,24 @@ class QueueItemOut(BaseModel):
     last_activity: LastActivityOut
     state: QueueStateOut
     source: QueueSource
+    property_type: PropertyType
+    deal_type: DealType
+    land_area_sotix: float | None
+    subtypes: list[str]
+    market: str | None
+
+
+class QueueCountsOut(BaseModel):
+    """How many items each tab holds under the requested segment."""
+
+    today: int
+    retry: int
+    all: int
+
+
+class QueuePageOut(BaseModel):
+    items: list[QueueItemOut]
+    counts: QueueCountsOut
 
 
 class CallConditionsIn(BaseModel):

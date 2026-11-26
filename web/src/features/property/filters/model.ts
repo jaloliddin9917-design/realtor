@@ -9,7 +9,7 @@ import { querySync } from "atomic-router";
 import { combine, createEffect, createEvent, createStore, sample } from "effector";
 import { debounce } from "patronum";
 import { toast } from "sonner";
-import { $total, fetchPinsFx, fetchPropertiesFx, type PropertyQuery, type PropertyStatus, type SortKey } from "@/entities/property";
+import { $total, fetchPinsFx, fetchPropertiesFx, type DealType, type PropertyQuery, type PropertyStatus, type PropertyType, type SortKey } from "@/entities/property";
 import { $isAuthorized } from "@/entities/session";
 import { isApiProblem } from "@/shared/api";
 import { i18n, problemKey } from "@/shared/i18n";
@@ -23,6 +23,10 @@ const STATUSES: PropertyStatus[] = ["new", "active", "inactive"];
 const SOURCES = ["olx", "telegram", "manual"] as const;
 type SourceKind = (typeof SOURCES)[number];
 const POSTED_WITHIN = ["24h", "3d", "7d"] as const;
+const PROPERTY_TYPES: PropertyType[] = ["apartment", "house", "commercial"];
+/** Each type's own kinds — the "Uy turi" / "Obyekt turi" chips. */
+export const HOUSE_KINDS = ["house", "cottage", "part", "dacha", "townhouse"] as const;
+export const PREMISE_KINDS = ["office", "shop", "salon", "restaurant", "warehouse", "building", "building_part", "free_purpose", "industrial", "maf", "recreation", "other"] as const;
 
 export const districtToggled = createEvent<string>();
 export const roomsToggled = createEvent<"1" | "2" | "3" | "4">();
@@ -35,6 +39,11 @@ export const searchChanged = createEvent<string>();
 export const sortChanged = createEvent<string>();
 export const pageChanged = createEvent<number>();
 export const filtersCleared = createEvent();
+/** The segment (spec 2026-10-18-listing-types): Ijara | Sotuv and the type chips. */
+export const dealChanged = createEvent<DealType>();
+export const typeChanged = createEvent<PropertyType | "all">();
+export const landChanged = createEvent<{ min: string; max: string }>();
+export const subtypeToggled = createEvent<string>();
 
 // These all started out behind the "More filters" dialog. The redesign promoted
 // buildingTypeToggled/notFirstFloorToggled/notTopFloorToggled/hasPhotosToggled into the
@@ -78,6 +87,15 @@ export const $q = createStore("").on(searchChanged, (_, q) => q).reset([filtersC
 export const $sort = createStore("").on(sortChanged, (_, s) => s).reset([filtersCleared, routes.properties.closed]);
 export const $page = createStore("").on(pageChanged, (_, p) => (p > 1 ? String(p) : "")).reset([filtersCleared, routes.properties.closed]);
 
+// The segment is stored the way the URL holds it — "" is rent / every type, so a plain visit
+// writes nothing. Clearing the filters keeps it: it is where the user is, not a filter on it.
+export const $deal = createStore("").on(dealChanged, (_, d) => (d === "sale" ? "sale" : "")).reset(routes.properties.closed);
+export const $type = createStore("").on(typeChanged, (_, t) => (t === "all" ? "" : t)).reset(routes.properties.closed);
+export const $landMin = createStore("").on(landChanged, (_, p) => p.min).reset([filtersCleared, routes.properties.closed]);
+export const $landMax = createStore("").on(landChanged, (_, p) => p.max).reset([filtersCleared, routes.properties.closed]);
+// each type has kinds of its own, so a type change always clears them
+export const $subtype = createStore("").on(subtypeToggled, toggle).reset([filtersCleared, routes.properties.closed, typeChanged]);
+
 // The filters still shown in the "More filters" dialog reset on `advancedReset` too, on top
 // of the same clear-list/leave-list resets every filter gets — `advancedReset` never touches
 // the primary stores above, so clearing them from the dialog cannot surprise-clear the search
@@ -100,6 +118,39 @@ export const $notTopFloor = createStore("").on(notTopFloorToggled, (v) => (v ? "
 export const $buildingType = createStore("").on(buildingTypeToggled, toggle).reset([filtersCleared, routes.properties.closed]);
 export const $hasPhotos = createStore("").on(hasPhotosToggled, (v) => (v ? "" : "1")).reset([filtersCleared, routes.properties.closed]);
 
+interface TypeFilters { rooms: boolean; buildingType: boolean; furnished: boolean; floors: boolean; land: boolean; kinds: readonly string[] }
+
+/** Which filter groups a type has ("" = every type) — the rail, the sheet and the dialog show only these. */
+export function filtersFor(type: string): TypeFilters {
+  return {
+    rooms: type !== "commercial",
+    buildingType: type !== "commercial",
+    furnished: type !== "commercial",
+    floors: type !== "house",
+    land: type === "house",
+    kinds: type === "house" ? HOUSE_KINDS : type === "commercial" ? PREMISE_KINDS : [],
+  };
+}
+
+// A filter the new type does not have would keep narrowing the list invisibly (a land range on
+// apartments returns nothing), so switching type clears what no longer applies. Switching deal
+// clears the price: rent and sale prices differ about a hundredfold.
+const typeDrops = (group: "rooms" | "buildingType" | "furnished" | "floors" | "land") =>
+  sample({ clock: typeChanged, filter: (t) => !filtersFor(t === "all" ? "" : t)[group] });
+$rooms.reset(typeDrops("rooms"));
+$buildingType.reset(typeDrops("buildingType"));
+$furnished.reset(typeDrops("furnished"));
+const floorsDropped = typeDrops("floors");
+$floorMin.reset(floorsDropped);
+$floorMax.reset(floorsDropped);
+$notFirstFloor.reset(floorsDropped);
+$notTopFloor.reset(floorsDropped);
+const landDropped = typeDrops("land");
+$landMin.reset(landDropped);
+$landMax.reset(landDropped);
+$priceMin.reset(dealChanged);
+$priceMax.reset(dealChanged);
+
 /**
  * Shown as a badge on the "More filters" button — how many of the dialog's OWN filters are
  * set (area, floor range, furnished, renovation, posted-within). Deliberately excludes
@@ -112,16 +163,20 @@ export const $advancedCount = combine(
   (f) => Object.values(f).filter((v) => v !== "").length,
 );
 
-/** The phone "Filtrlar" button's badge: every filter that is set — each rail filter (a price
- * range counts once) plus the "More filters" dialog's own (`$advancedCount`). */
+/** The phone "Filtrlar" button's badge: every filter that is set — each rail filter (a price or a
+ * land range counts once) plus the "More filters" dialog's own (`$advancedCount`). The segment
+ * (deal, type) is not a filter: it sits in its own bar. */
 export const $activeFilterCount = combine(
   {
     district: $district, rooms: $rooms, status: $status, source: $source, ownerOnly: $ownerOnly, removed: $removed, q: $q,
-    buildingType: $buildingType, notFirstFloor: $notFirstFloor, notTopFloor: $notTopFloor, hasPhotos: $hasPhotos,
-    priceMin: $priceMin, priceMax: $priceMax, advanced: $advancedCount,
+    buildingType: $buildingType, notFirstFloor: $notFirstFloor, notTopFloor: $notTopFloor, hasPhotos: $hasPhotos, subtype: $subtype,
+    priceMin: $priceMin, priceMax: $priceMax, landMin: $landMin, landMax: $landMax, advanced: $advancedCount,
   },
-  ({ priceMin, priceMax, advanced, ...rest }) =>
-    Object.values(rest).filter((v) => v !== "").length + (priceMin !== "" || priceMax !== "" ? 1 : 0) + advanced,
+  ({ priceMin, priceMax, landMin, landMax, advanced, ...rest }) =>
+    Object.values(rest).filter((v) => v !== "").length
+    + (priceMin !== "" || priceMax !== "" ? 1 : 0)
+    + (landMin !== "" || landMax !== "" ? 1 : 0)
+    + advanced,
 );
 
 /**
@@ -168,7 +223,7 @@ export const $bounds = createStore<Bounds | null>(null).on(boundsChanged, (_, b)
 // one. `searchAreaToggled` belongs here too: flipping it always changes the effective query,
 // the same as every other filter in this clock.
 sample({
-  clock: [districtToggled, roomsToggled, priceChanged, statusChanged, sourceChanged, ownerOnlyToggled, removedToggled, searchChanged, sortChanged, areaChanged, floorChanged, notFirstFloorToggled, notTopFloorToggled, buildingTypeToggled, furnishedChanged, renovationToggled, postedWithinChanged, hasPhotosToggled, advancedReset, searchAreaToggled],
+  clock: [districtToggled, roomsToggled, priceChanged, statusChanged, sourceChanged, ownerOnlyToggled, removedToggled, searchChanged, sortChanged, areaChanged, floorChanged, notFirstFloorToggled, notTopFloorToggled, buildingTypeToggled, furnishedChanged, renovationToggled, postedWithinChanged, hasPhotosToggled, advancedReset, searchAreaToggled, dealChanged, typeChanged, landChanged, subtypeToggled],
   fn: () => 1,
   target: pageChanged,
 });
@@ -205,6 +260,12 @@ const uint = (s: string): number | undefined => {
   return s !== "" && Number.isFinite(n) && n >= 0 ? n : undefined;
 };
 
+/** A non-negative decimal for a land bound — "4,5" and "4.5" sotix alike; anything else is no bound. */
+const ufloat = (s: string): number | undefined => {
+  const n = Number(s.replace(",", "."));
+  return s !== "" && Number.isFinite(n) && n >= 0 ? n : undefined;
+};
+
 /**
  * A page number: below 1 or non-integer both fall back to the first page. (`num(s) ?? 1`
  * used to let "0" and "-1" straight through unchanged, since `??` only catches
@@ -229,6 +290,7 @@ export const $query = combine(
     district: $district, rooms: $rooms, priceMin: $priceMin, priceMax: $priceMax, status: $status, source: $source, ownerOnly: $ownerOnly, removed: $removed, q: $q, sort: $sort, page: $page,
     areaMin: $areaMin, areaMax: $areaMax, floorMin: $floorMin, floorMax: $floorMax, notFirstFloor: $notFirstFloor, notTopFloor: $notTopFloor, buildingType: $buildingType, furnished: $furnished, renovation: $renovation, postedWithin: $postedWithin, hasPhotos: $hasPhotos,
     searchArea: $searchArea, bounds: $bounds,
+    deal: $deal, type: $type, landMin: $landMin, landMax: $landMax, subtype: $subtype,
   },
   (f): PropertyQuery => ({
     district: f.district ? f.district.split(",") : [],
@@ -253,6 +315,11 @@ export const $query = combine(
     renovation: f.renovation ? f.renovation.split(",") : undefined,
     posted_within: (POSTED_WITHIN as readonly string[]).includes(f.postedWithin) ? (f.postedWithin as PropertyQuery["posted_within"]) : undefined,
     has_photos: f.hasPhotos === "1" ? true : undefined,
+    deal: f.deal === "sale" ? "sale" : "rent",
+    property_type: (PROPERTY_TYPES as string[]).includes(f.type) ? (f.type as PropertyType) : undefined,
+    land_min: ufloat(f.landMin),
+    land_max: ufloat(f.landMax),
+    subtype: f.subtype ? f.subtype.split(",") : undefined,
     // meaningful only once the user has both switched "search this area" on and the map has
     // reported a viewport — otherwise every field here must stay `undefined`, the same
     // "no filter" signal the rest of this object relies on
@@ -280,6 +347,7 @@ querySync({
   source: {
     district: $district, rooms: $rooms, price_min: $priceMin, price_max: $priceMax, status: $status, source: $source, owner_only: $ownerOnly, removed: $removed, q: $q, sort: $sort, page: $page,
     area_min: $areaMin, area_max: $areaMax, floor_min: $floorMin, floor_max: $floorMax, not_first_floor: $notFirstFloor, not_top_floor: $notTopFloor, building_type: $buildingType, furnished: $furnished, renovation: $renovation, posted_within: $postedWithin, has_photos: $hasPhotos,
+    deal: $deal, type: $type, land_min: $landMin, land_max: $landMax, subtype: $subtype,
     view: $viewParam,
   },
   // `view` never appears in `$query`, so it never rides `filtersSettled` — a bare `viewChanged`

@@ -30,7 +30,7 @@ const richListing = {
 
 const richDetail = {
   id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54,
-  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false,
+  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
   first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"],
   probable_owner: null, photo_url: null, last_status_event: null,
   latitude: 41.311, longitude: 69.279, location_radius_m: 300, location_label: "Chilonzor, 19-kvartal",
@@ -75,11 +75,23 @@ describe("PropertyHeader", () => {
     expect(await screen.findByText("1 / 1")).toBeInTheDocument();
   });
 
-  it("hides the spec grid and location card when every new field is empty", () => {
+  it("shows only the segment in the spec grid, and no location card, when every other field is empty", () => {
     render(<PropertyHeader detail={bareDetail} />);
+    expect(screen.getByText("Xususiyatlar")).toBeInTheDocument(); // property.specs header
+    expect(screen.getByText("Bitim")).toBeInTheDocument();
+    expect(screen.getByText("Ijara")).toBeInTheDocument();
     expect(screen.queryByText("G'ishtli")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Xususiyatlar/)).not.toBeInTheDocument(); // property.specs header
     expect(screen.queryByText(/Joylashuv/)).not.toBeInTheDocument(); // property.location header
     expect(screen.queryByText("Mock Map")).not.toBeInTheDocument();
+  });
+
+  it("titles and describes a house for sale by its own facts", () => {
+    const house = { ...richDetail, property_type: "house", deal_type: "sale", rooms: 6, floor: null, total_floors: 2, area_sqm: 180, land_area_sotix: 6, subtypes: ["cottage"], renovation: null, district: "mirobod" } as PropertyDetail;
+    render(<PropertyHeader detail={house} />);
+    expect(screen.getByRole("heading", { name: "6-xonali kottej, 180 m², 6 sotix, 2 qavatli — Mirobod" })).toBeInTheDocument();
+    expect(screen.getByText("Uy · Kottej")).toBeInTheDocument();
+    expect(screen.getByText("Qavatlar")).toBeInTheDocument();
+    expect(screen.getByText("Uchastka")).toBeInTheDocument();
+    expect(screen.getByText("Sotuv")).toBeInTheDocument();
   });
 });

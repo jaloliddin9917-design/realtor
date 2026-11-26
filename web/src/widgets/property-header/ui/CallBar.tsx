@@ -33,7 +33,7 @@ export function CallBar({ detail }: { detail: PropertyDetail }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-1">
           <span className="num text-xl font-extrabold tracking-tight text-price">{formatUsdFromMinor(detail.price_usd_min_minor)}</span>
-          <span className="text-xs font-semibold text-muted-foreground">{t("property.perMonth")}</span>
+          {detail.deal_type !== "sale" && <span className="text-xs font-semibold text-muted-foreground">{t("property.perMonth")}</span>}
         </span>
         {owner && <span className={cn("w-fit rounded-md px-2 py-0.5 text-[11px] font-bold", CLASSIFICATION_STYLES[owner.classification])}>{t(classificationKey(owner.classification))}</span>}
       </div>
