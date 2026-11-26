@@ -84,7 +84,7 @@ describe("PropertySidebar", () => {
     expect(screen.getByText("Manba")).toBeInTheDocument();
     expect(screen.getByText("OLX · Telegram")).toBeInTheDocument();
     expect(screen.getByText("Birinchi ko'rilgan")).toBeInTheDocument();
-    expect(screen.getByText("12-avg")).toBeInTheDocument();
+    expect(screen.getByText("12-avgust")).toBeInTheDocument();
     expect(screen.getByText("E'lonlar")).toBeInTheDocument();
     expect(screen.getByText("2 · OLX · Telegram")).toBeInTheDocument();
   });

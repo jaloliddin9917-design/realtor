@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { $counts, $dealFilter, $items, $queuePending, $scope, $typeFilter, dealFilterChanged, fetchMoreFx, moreRequested, scopeChanged, typeFilterChanged, type QueueDealFilter, type QueueScope, type QueueTypeFilter } from "@/entities/queue";
 import { $user } from "@/entities/session";
 import { dealKey, propertyTypeKey } from "@/shared/i18n";
-import { cn } from "@/shared/lib";
+import { cn, formatDayHeading } from "@/shared/lib";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
@@ -12,14 +12,6 @@ import { QueueCard } from "./ui/QueueCard";
 const TAB_KEYS: Record<QueueScope, string> = { today: "queue.tabs.today", retry: "queue.tabs.retry", all: "queue.tabs.all" };
 const DEALS: QueueDealFilter[] = ["all", "rent", "sale"];
 const TYPES: QueueTypeFilter[] = ["all", "apartment", "house", "commercial"];
-const DATE_LOCALES: Record<string, string> = { uz: "uz-Latn-UZ", ru: "ru-RU" };
-
-/** "Shanba, 29-avgust" — the current date (Asia/Tashkent), localized. Purely decorative, so it
- * stays local to this page rather than becoming a shared/lib helper. */
-function headerDate(locale: string): string {
-  const formatted = new Intl.DateTimeFormat(DATE_LOCALES[locale] ?? "uz-Latn-UZ", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tashkent" }).format(new Date());
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
-}
 
 /**
  * The agent's board: a tab and a segment, both applied by the server (the queue holds tens of
@@ -34,7 +26,7 @@ export function QueuePage() {
     <AppLayout title={t("nav.queue")}>
       <div className="flex flex-col gap-0.5">
         <h2 className="text-xl font-extrabold tracking-tight">{t("queue.heading")}</h2>
-        <p className="text-sm text-muted-foreground">{t("queue.dateAgent", { date: headerDate(i18n.language), agent: user?.name ?? "" })}</p>
+        <p className="text-sm text-muted-foreground">{t("queue.dateAgent", { date: formatDayHeading(new Date(), i18n.language), agent: user?.name ?? "" })}</p>
       </div>
 
       <div className="flex flex-wrap gap-2" role="tablist">
