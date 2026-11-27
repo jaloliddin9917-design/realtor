@@ -13,3 +13,5 @@ class User(IdMixin, TimestampMixin, Base):
     role: Mapped[str] = mapped_column(String(16), nullable=False, default="agent")  # admin | agent
     locale: Mapped[str] = mapped_column(String(5), nullable=False, default="uz")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Telegram username (without @) the public site links to for this realtor's listings
+    telegram: Mapped[str | None] = mapped_column(String(32))

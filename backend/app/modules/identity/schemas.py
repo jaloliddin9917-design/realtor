@@ -56,6 +56,7 @@ class AdminUserOut(BaseModel):
     phone: str
     role: UserRole
     active: bool
+    telegram: str | None
     created_at: datetime
 
     @classmethod
@@ -67,5 +68,13 @@ class AdminUserOut(BaseModel):
             # plain `str` column; pydantic validates it against UserRole on construction
             role=cast(UserRole, user.role),
             active=user.active,
+            telegram=user.telegram,
             created_at=user.created_at,
         )
+
+
+class UserUpdateIn(BaseModel):
+    """What an admin changes on a user: the Telegram username the public site links to
+    (`name`, `@name` or a t.me link; empty clears it)."""
+
+    telegram: str = Field(default="", max_length=64)

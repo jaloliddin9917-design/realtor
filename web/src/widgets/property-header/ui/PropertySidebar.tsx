@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { AlertTriangle, ExternalLink, Phone } from "lucide-react";
+import { AlertTriangle, ExternalLink, Globe, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $meta } from "@/entities/meta";
 import { OwnerBadge, pricePerSqm, StatusPill, type PropertyDetail } from "@/entities/property";
@@ -87,6 +87,16 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
           )}
 
           <StatusButtons property={detail} />
+
+          {/* the property's public version on the agency site */}
+          <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
+            <Link to={routes.publish} params={{ id: detail.id }} className={cn(buttonVariants({ variant: "outline" }), "h-10 flex-1")}>
+              <Globe className="size-4" aria-hidden="true" />{t("publish.button")}
+            </Link>
+            {detail.publication?.visible && detail.publication.slug && (
+              <Link to={routes.siteListing} params={{ slug: detail.publication.slug }} target="_blank" className="rounded-full bg-status-active-bg px-2.5 py-1 text-xs font-bold text-status-active no-underline">{t("publish.onSite")}</Link>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col gap-1.5 border-t border-line-soft pt-3 text-[13px]">

@@ -117,4 +117,14 @@ describe("PropertySidebar", () => {
     expect(screen.getByRole("button", { name: "Sotuvda" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sotilgan" })).toBeInTheDocument();
   });
+  it("opens the publish editor and shows when the property is on the site", () => {
+    mount({ ...base, publication: { status: "published", slug: "yakkasaroy-a1b2c3", visible: true } } as PropertyDetail);
+    expect(screen.getByRole("link", { name: "Saytga chiqarish" })).toHaveAttribute("href", `/properties/${base.id}/publish`);
+    expect(screen.getByRole("link", { name: "Saytda" })).toHaveAttribute("href", "/elon/yakkasaroy-a1b2c3");
+  });
+
+  it("shows no site badge for a property that is not public", () => {
+    mount({ ...base, publication: { status: "published", slug: "yakkasaroy-a1b2c3", visible: false } } as PropertyDetail);
+    expect(screen.queryByRole("link", { name: "Saytda" })).not.toBeInTheDocument();
+  });
 });

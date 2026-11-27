@@ -169,12 +169,61 @@ describe("auth guard", () => {
   });
 
   // No `notFoundRoute` (see shared/router): an unknown path is redirected, address bar and all.
-  it("sends an unknown path to the list", async () => {
-    const scope = fork({ values: [[$tokens, { access: "a", refresh: "r" }]] });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ id: "u", phone: "+998900000001", name: "A", role: "agent", locale: "uz" }), { status: 200, headers: { "content-type": "application/json" } })));
+  it("sends an unknown path to the public home page", async () => {
+    const scope = fork({ values: [[$tokens, null]] });
+    vi.stubGlobal("fetch", vi.fn(async () => json({ agency_name: "", phone: "", telegram: "", address: "", usd_uzs: null, items: [], total: 0, page: 1, page_size: 12, counts: [] })));
     const history = createMemoryHistory({ initialEntries: ["/nowhere"] });
     await allSettled(router.setHistory, { scope, params: history });
-    expect(history.location.pathname).toBe("/properties");
-    expect(scope.getState(authorized.properties.$isOpened)).toBe(true);
+    expect(history.location.pathname).toBe("/");
+    expect(scope.getState(routes.home.$isOpened)).toBe(true);
   });
+});
+
+describe("public site", () => {
+  const urlOf = (input: unknown) => (input instanceof Request ? input.url : String(input));
+  const publicFetch = (calls: string[]) =>
+    vi.fn(async (input: unknown) => {
+      const url = urlOf(input);
+      calls.push(url);
+      if (url.includes("/public/site")) return json({ agency_name: "Uy agentligi", phone: "", telegram: "", address: "", usd_uzs: null });
+      if (url.includes("/public/listings/")) return json({ slug: "yakkasaroy-abc123" });
+      return json({ items: [], total: 0, page: 1, page_size: 12, counts: [] });
+    });
+
+  it("opens the home page without a login and loads the rentals", async () => {
+    const scope = fork({ values: [[$tokens, null]] });
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", publicFetch(calls));
+    const history = createMemoryHistory({ initialEntries: ["/"] });
+    await allSettled(router.setHistory, { scope, params: history });
+    expect(scope.getState(routes.home.$isOpened)).toBe(true);
+    expect(scope.getState(routes.login.$isOpened)).toBe(false);
+    expect(calls.some((u) => u.includes("/api/v1/public/site"))).toBe(true);
+    expect(calls.some((u) => u.includes("/api/v1/public/listings?deal=rent"))).toBe(true);
+    expect(calls.some((u) => u.includes("/auth/me"))).toBe(false); // no session needed
+  });
+
+  it("passes the address's filters to the list", async () => {
+    const scope = fork({ values: [[$tokens, null]] });
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", publicFetch(calls));
+    const history = createMemoryHistory({ initialEntries: ["/?deal=sale&type=house&page=2&price_max=90000"] });
+    await allSettled(router.setHistory, { scope, params: history });
+    const list = calls.find((u) => u.includes("/api/v1/public/listings?")) ?? "";
+    expect(list).toContain("deal=sale");
+    expect(list).toContain("property_type=house");
+    expect(list).toContain("page=2");
+    expect(list).toContain("price_max=90000");
+  });
+
+  it("opens a listing page by its slug without a login", async () => {
+    const scope = fork({ values: [[$tokens, null]] });
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", publicFetch(calls));
+    const history = createMemoryHistory({ initialEntries: ["/elon/yakkasaroy-abc123"] });
+    await allSettled(router.setHistory, { scope, params: history });
+    expect(scope.getState(routes.siteListing.$isOpened)).toBe(true);
+    expect(calls.some((u) => u.endsWith("/api/v1/public/listings/yakkasaroy-abc123"))).toBe(true);
+  });
+
 });

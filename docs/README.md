@@ -59,6 +59,16 @@ pnpm --dir web api:generate                  # after `make openapi`: regenerate 
 
 The web app is Feature-Sliced (`web/src/{app,pages,widgets,features,entities,shared}`), state is Effector, routing is atomic-router (filters live in the URL), strings come from `web/src/shared/i18n/{uz,ru}.json` (add keys to both files — `pnpm i18n:check` fails otherwise). Log in with a user created by `create-user`; admins also see *Manbalar* (`/admin/sources`).
 
+## Public site
+
+The same React app serves a public site for clients next to the CRM (spec: `docs/superpowers/specs/2026-11-27-public-site-design.md`).
+
+- `/` lists the listings realtors publish (Ijara/Sotuv, type, district, price in the address); `/elon/<slug>` is a listing with Call, Telegram and a call-back form. No login.
+- In the CRM a property's **Saytga chiqarish** button opens `/properties/<id>/publish`: the public title and text, photos (the first is the cover), price or "Narxi kelishiladi", the contact realtor, map area or district only. A listing shows on the site only while its property isn't marked taken/sold or removed from its source. Owners' names, phones and exact addresses never reach the public API, and phone numbers are refused in the public text.
+- Call-back requests land in **So'rovlar** (`/requests`): a listing request goes to its contact realtor, a general one waits for "Men olaman".
+- An admin sets the agency's name, phone, Telegram and address in **Sozlamalar › Sayt**, and each realtor's Telegram in the users table.
+- Link previews: Caddy sends `/elon/*`, `/sitemap.xml` and `/robots.txt` to the API, which writes the listing's title, description and cover photo into the app's `index.html` (fetched from Caddy's internal `:8081`, `SPA_SHELL_URL`). `PUBLIC_SITE_URL` (default `https://$DOMAIN`) is the address used in previews and the sitemap.
+
 ## Deployment
 
 One server (data stays in Uzbekistan, spec §11), Docker Compose:

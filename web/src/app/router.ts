@@ -9,8 +9,11 @@ import { $meta, loadMetaFx } from "@/entities/meta";
 import { detailCleared, fetchPropertyFx } from "@/entities/property";
 import { $isAdmin, $isAuthorized, $sessionChecked, loginFx, logout, restoreSessionFx, sessionRestored } from "@/entities/session";
 import { fetchQueueFx, MY_WORK, queueRequested } from "@/entities/queue";
-import { fetchUsersFx } from "@/entities/setting";
+import { fetchSiteSettingsFx, fetchUsersFx } from "@/entities/setting";
+import { $site, fetchListingFx, fetchListingsFx, fetchSiteFx, toPublicQuery } from "@/entities/site";
 import { fetchSourcesFx } from "@/entities/source";
+import { fetchCountFx, requestsRequested } from "@/entities/site-request";
+import { editorOpened } from "@/features/publication/edit";
 import { router, routes } from "@/shared/router";
 
 export function chainAuthorized<P extends RouteParams>(route: RouteInstance<P>): RouteInstance<P> {
@@ -37,6 +40,8 @@ export const authorized = {
   dashboard: chainAuthorized(routes.dashboard),
   properties: chainAuthorized(routes.properties),
   property: chainAuthorized(routes.property),
+  publish: chainAuthorized(routes.publish),
+  requests: chainAuthorized(routes.requests),
   queue: chainAuthorized(routes.queue),
   call: chainAuthorized(routes.call),
   duplicates: chainAuthorized(routes.duplicates),
@@ -50,8 +55,26 @@ redirect({ clock: loginFx.done, route: routes.properties, replace: true });
 redirect({ clock: logout, route: routes.login, replace: true });
 // a logged-in visitor on /login goes straight to the list
 redirect({ clock: sample({ clock: routes.login.opened, filter: $isAuthorized }), route: routes.properties, replace: true });
-// an unknown path lands on the list, with the address bar corrected (see shared/router)
-redirect({ clock: router.routeNotFound, route: routes.properties, replace: true });
+// an unknown path lands on the public home page, with the address bar corrected (see shared/router)
+redirect({ clock: router.routeNotFound, route: routes.home, replace: true });
+
+// the public site (no login): the agency's contacts once, the list and a listing from the address
+sample({ clock: [routes.home.opened, routes.siteListing.opened], source: $site, filter: (site) => site === null, fn: () => undefined, target: fetchSiteFx });
+sample({ clock: [routes.home.opened, routes.home.updated], fn: ({ query }) => toPublicQuery(query), target: fetchListingsFx });
+sample({ clock: [routes.siteListing.opened, routes.siteListing.updated], fn: ({ params }) => params.slug, target: fetchListingFx });
+
+// the publish editor loads the property's publication (or a prefilled draft), the property
+// itself and the realtors who can be its contact
+sample({ clock: [authorized.publish.opened, authorized.publish.updated], fn: ({ params }) => params.id, target: editorOpened });
+
+// the requests inbox loads its tab when it opens; the sidebar badge (new requests the user can
+// act on) refreshes whenever a CRM page opens
+sample({ clock: authorized.requests.opened, target: requestsRequested });
+sample({
+  clock: [authorized.dashboard.opened, authorized.queue.opened, authorized.requests.opened, authorized.properties.opened, authorized.property.opened, authorized.duplicates.opened],
+  fn: () => undefined,
+  target: fetchCountFx,
+});
 
 // load the admin sources list (and FX rate) whenever /admin/sources opens
 sample({ clock: authorized.adminSources.opened, target: fetchSourcesFx });
@@ -78,6 +101,7 @@ sample({ clock: fetchDashboardFx.doneData, fn: (d) => d.agents.map(mapAgentToday
 // The bot channels overview reuses entities/bot's own fetchBotFx/$channels — the same store the
 // Bot Monitor screen (/bot) renders — rather than a settings-local copy.
 sample({ clock: authorized.settings.opened, target: fetchUsersFx });
+sample({ clock: authorized.settings.opened, fn: () => undefined, target: fetchSiteSettingsFx });
 sample({ clock: authorized.settings.opened, target: fetchSourcesFx });
 sample({ clock: authorized.settings.opened, target: fetchBotFx });
 

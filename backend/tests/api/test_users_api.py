@@ -42,7 +42,7 @@ async def test_admin_lists_users_without_leaking_hashes(
     by_id = {row["id"]: row for row in rows}
     assert {str(admin.id), str(agent.id), str(extra.id)} <= set(by_id)
     # exact field set — snake_case, no password hash
-    assert set(rows[0]) == {"id", "name", "phone", "role", "active", "created_at"}
+    assert set(rows[0]) == {"id", "name", "phone", "role", "active", "telegram", "created_at"}
     assert by_id[str(admin.id)]["role"] == "admin"
     assert by_id[str(agent.id)]["role"] == "agent"
     assert by_id[str(admin.id)]["phone"] == admin.phone_e164
@@ -70,7 +70,7 @@ async def test_admin_creates_a_user(
     assert r.status_code == 201, r.text
     body = r.json()
     # returned shape is exactly AdminUserOut — snake_case, and never the hash
-    assert set(body) == {"id", "name", "phone", "role", "active", "created_at"}
+    assert set(body) == {"id", "name", "phone", "role", "active", "telegram", "created_at"}
     assert body["name"] == "Nodira" and body["phone"] == "+998900000010"
     assert body["role"] == "agent" and body["active"] is True
     assert "password" not in json.dumps(body)

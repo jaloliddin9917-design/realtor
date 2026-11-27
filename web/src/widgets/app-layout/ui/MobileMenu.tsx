@@ -1,8 +1,9 @@
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { ChevronRight, LogOut, MessageSquare, Settings2, Sliders, X } from "lucide-react";
+import { ChevronRight, Inbox, LogOut, MessageSquare, Settings2, Sliders, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $isAdmin, $user, logout } from "@/entities/session";
+import { $newRequests } from "@/entities/site-request";
 import { LanguageSwitch } from "@/features/i18n/switch-language";
 import { cn } from "@/shared/lib";
 import { routes } from "@/shared/router";
@@ -19,7 +20,7 @@ const row = "flex min-h-12 items-center gap-3.5 rounded-lg px-3 text-base font-m
  */
 export function MobileMenu() {
   const { t } = useTranslation();
-  const [user, isAdmin, doLogout] = useUnit([$user, $isAdmin, logout]);
+  const [user, isAdmin, doLogout, newRequests] = useUnit([$user, $isAdmin, logout, $newRequests]);
   return (
     <>
       <SheetHeader>
@@ -38,6 +39,9 @@ export function MobileMenu() {
             </div>
           </div>
         )}
+        <SheetClose asChild>
+          <Link to={routes.requests} className={row}><Inbox className="size-5 text-muted-foreground" /><span className="flex-1">{t("nav.requests")}</span>{newRequests > 0 && <span className="num min-w-6 rounded-full bg-accent px-1.5 text-center text-xs font-bold text-accent-foreground">{newRequests}</span>}<ChevronRight className="size-4 text-muted-foreground" /></Link>
+        </SheetClose>
         <SheetClose asChild>
           <Link to={routes.botMonitor} className={row}><MessageSquare className="size-5 text-muted-foreground" /><span className="flex-1">{t("nav.bot")}</span><ChevronRight className="size-4 text-muted-foreground" /></Link>
         </SheetClose>

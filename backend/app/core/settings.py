@@ -108,6 +108,12 @@ class Settings(BaseSettings):
     # first full walk (~15k photo requests) would take ~9 h at the page rate alone
     olx_photo_interval: float = 0.3
     olx_max_pages: int = 25
+    # The public site's own address (e.g. https://example.uz), for the absolute links in link
+    # previews and the sitemap. Empty: links are built from the request's host.
+    public_site_url: str = ""
+    # Where the API fetches the React app's index.html to fill in a listing's preview tags —
+    # Caddy's internal file server in docker-compose (see deploy/Caddyfile).
+    spa_shell_url: str = "http://caddy:8081/index.html"
     telegram_backfill_days: int = 14
     telegram_rescan_limit: int = 200
     worker_tick_seconds: int = 60

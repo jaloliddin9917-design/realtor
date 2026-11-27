@@ -15,4 +15,5 @@ import app.modules.identity.models  # noqa: F401
 import app.modules.listings.models  # noqa: F401
 import app.modules.outreach.models  # noqa: F401
 import app.modules.properties.models  # noqa: F401
+import app.modules.site.models  # noqa: F401
 import app.worker.models  # noqa: F401

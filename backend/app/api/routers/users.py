@@ -1,12 +1,17 @@
-"""Users behind the admin Settings screen: list them (GET) and create one (POST). Admin-only."""
+"""Users behind the admin Settings screen: list them (GET), create one (POST) and set the
+Telegram username the public site links to (PATCH). Admin-only."""
+
+import uuid
 
 from fastapi import APIRouter
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import AdminUser, SessionDep
 from app.api.problems import PROBLEM_422, ApiError, problem_response
-from app.modules.identity.schemas import AdminUserOut, UserCreateIn
+from app.modules.identity.models import User
+from app.modules.identity.schemas import AdminUserOut, UserCreateIn, UserUpdateIn
 from app.modules.identity.service import create_user, get_user_by_phone, list_users
+from app.modules.site.contacts import normalize_telegram
 
 router = APIRouter(tags=["users"])
 
@@ -41,4 +46,25 @@ async def create_user_endpoint(
         # `users.phone_e164` is unique for exactly this.
         await session.rollback()
         raise ApiError(409, "user.exists", f"user {body.phone!r} already exists") from exc
+    return AdminUserOut.from_user(user)
+
+
+@router.patch(
+    "/users/{user_id}",
+    response_model=AdminUserOut,
+    responses={404: problem_response("user not found"), **PROBLEM_422},
+)
+async def update_user_endpoint(
+    user_id: uuid.UUID, body: UserUpdateIn, session: SessionDep, _: AdminUser
+) -> AdminUserOut:
+    """Set (or, with an empty value, clear) a user's Telegram username. 422
+    `user.invalid_telegram` for a value that can't be a username."""
+    user = await session.get(User, user_id)
+    if user is None:
+        raise ApiError(404, "not_found", "user not found")
+    telegram = normalize_telegram(body.telegram)
+    if telegram is None:
+        raise ApiError(422, "user.invalid_telegram", "enter a Telegram username")
+    user.telegram = telegram or None
+    await session.commit()
     return AdminUserOut.from_user(user)

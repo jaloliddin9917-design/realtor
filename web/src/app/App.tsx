@@ -14,6 +14,10 @@ import { DuplicatesPage } from "@/pages/duplicates";
 import { BotMonitorPage } from "@/pages/bot-monitor";
 import { SettingsPage } from "@/pages/settings";
 import { AdminSourcesPage } from "@/pages/admin-sources";
+import { SiteHomePage } from "@/pages/site-home";
+import { SiteListingPage } from "@/pages/site-listing";
+import { PublishPage } from "@/pages/publish";
+import { RequestsPage } from "@/pages/requests";
 
 export const scope = fork();
 
@@ -21,11 +25,15 @@ export function App() {
   return (
     <Provider value={scope}>
       <RouterProvider router={router}>
+        <Route route={routes.home} view={SiteHomePage} />
+        <Route route={routes.siteListing} view={SiteListingPage} />
         <Route route={routes.login} view={LoginPage} />
         <Route route={authorized.dashboard} view={DashboardPage} />
         <Route route={authorized.properties} view={PropertiesPage} />
         <Route route={authorized.property} view={PropertyPage} />
+        <Route route={authorized.publish} view={PublishPage} />
         <Route route={authorized.queue} view={QueuePage} />
+        <Route route={authorized.requests} view={RequestsPage} />
         <Route route={authorized.call} view={CallPage} />
         <Route route={authorized.duplicates} view={DuplicatesPage} />
         <Route route={authorized.botMonitor} view={BotMonitorPage} />

@@ -33,6 +33,7 @@ from app.modules.properties.schemas import (
     PinOut,
     PriceOut,
     PropertyDetail,
+    PropertyPublication,
     PropertyRow,
     PropertyStatus,
     SegmentCount,
@@ -41,6 +42,7 @@ from app.modules.properties.schemas import (
     StatusEventOut,
 )
 from app.modules.properties.service import status_history
+from app.modules.site.models import Publication
 
 
 @dataclass
@@ -504,8 +506,21 @@ async def load_property_detail(
         .scalars()
         .all()
     )
+    pub = await session.scalar(select(Publication).where(Publication.property_id == property_id))
+    publication = (
+        PropertyPublication(
+            status=pub.status,  # type: ignore[arg-type]  # str column, checked by a constraint
+            slug=pub.slug,
+            visible=pub.status == "published"
+            and base.status != "inactive"
+            and not base.source_removed,
+        )
+        if pub is not None
+        else None
+    )
     return PropertyDetail(
         **base.model_dump(),
+        publication=publication,
         listings=[await _listing_out(session, x) for x in listings],
         status_events=[
             e for e in (event_out(x) for x in await status_history(session, property_id)) if e

@@ -19,7 +19,10 @@ from app.api.routers import (
     listings,
     meta,
     outreach,
+    pages,
     properties,
+    public,
+    site,
     sources,
     users,
 )
@@ -31,6 +34,7 @@ from app.modules import (
     models as _models,  # noqa: F401  (registers every ORM model — complete metadata)
 )
 from app.modules.dedupe.config import load_config
+from app.modules.site.shell import ShellCache
 from app.worker.loop import run_ticks
 
 INSECURE_JWT_SECRET = (
@@ -105,6 +109,7 @@ def create_app(
         redoc_url=None,
     )
     app.state.settings = cfg
+    app.state.shell_cache = ShellCache(cfg.spa_shell_url)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origin_list,
@@ -119,6 +124,8 @@ def create_app(
     # PROBLEM_500, health included.
     app.include_router(health.router, prefix=API_PREFIX, responses=PROBLEM_500)
     app.include_router(auth.router, prefix=API_PREFIX, responses=PROBLEM_500)
+    # the public site's reads and its request form: no login
+    app.include_router(public.router, prefix=API_PREFIX, responses=PROBLEM_500)
     for router in (
         meta.router,
         properties.router,
@@ -127,6 +134,7 @@ def create_app(
         dashboard.router,
         duplicates.router,
         outreach.router,
+        site.router,
     ):
         app.include_router(router, prefix=API_PREFIX, responses={**PROBLEM_401, **PROBLEM_500})
     for router in (sources.router, users.router):
@@ -135,6 +143,8 @@ def create_app(
             prefix=API_PREFIX,
             responses={**PROBLEM_401, **PROBLEM_403, **PROBLEM_500},
         )
+    # /elon/<slug>, /sitemap.xml, /robots.txt — for crawlers and link previews, not under /api
+    app.include_router(pages.router)
     # photos are keyed <listing uuid>/<position>.jpg — unguessable, so no auth in M0
     app.mount(
         PHOTO_URL_PREFIX,

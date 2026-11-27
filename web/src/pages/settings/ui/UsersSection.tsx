@@ -2,6 +2,7 @@ import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
 import { $users } from "@/entities/setting";
 import { AddUserDialog } from "@/features/settings/add-user";
+import { UserTelegram } from "@/features/settings/user-telegram";
 import { formatPhone } from "@/shared/lib";
 
 const th = "whitespace-nowrap bg-surface-soft px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
@@ -23,6 +24,7 @@ export function UsersSection() {
               <th className={th}>{t("settingsPage.users.columns.name")}</th>
               <th className={th}>{t("settingsPage.users.columns.role")}</th>
               <th className={th}>{t("settingsPage.users.columns.phone")}</th>
+              <th className={th}>{t("settingsPage.users.columns.telegram")}</th>
               <th className={th}>{t("settingsPage.users.columns.status")}</th>
             </tr>
           </thead>
@@ -32,6 +34,7 @@ export function UsersSection() {
                 <td className={`${td} font-medium`}>{u.name}</td>
                 <td className={td}>{t(`nav.role.${u.role}`)}</td>
                 <td className={`${td} num`}>{formatPhone(u.phone)}</td>
+                <td className={td}><UserTelegram user={u} /></td>
                 <td className={td}>{t(u.active ? "settingsPage.users.status.active" : "settingsPage.users.status.inactive")}</td>
               </tr>
             ))}

@@ -1,17 +1,18 @@
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { Building2, Copy, LayoutDashboard, ListChecks, LogOut, MessageSquare, Settings2, Sliders } from "lucide-react";
+import { Building2, Copy, Inbox, LayoutDashboard, ListChecks, LogOut, MessageSquare, Settings2, Sliders } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $isAdmin, $user, logout } from "@/entities/session";
+import { $newRequests } from "@/entities/site-request";
 import { routes } from "@/shared/router";
 import { cn } from "@/shared/lib";
 import { APP_NAME } from "@/shared/config";
 
 export function Sidebar({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const [user, isAdmin, doLogout] = useUnit([$user, $isAdmin, logout]);
-  const [dashboardOpen, queueOpen, propertiesOpen, duplicatesOpen, botOpen, sourcesOpen, settingsOpen] = useUnit([
-    routes.dashboard.$isOpened, routes.queue.$isOpened, routes.properties.$isOpened,
+  const [user, isAdmin, doLogout, newRequests] = useUnit([$user, $isAdmin, logout, $newRequests]);
+  const [dashboardOpen, queueOpen, requestsOpen, propertiesOpen, duplicatesOpen, botOpen, sourcesOpen, settingsOpen] = useUnit([
+    routes.dashboard.$isOpened, routes.queue.$isOpened, routes.requests.$isOpened, routes.properties.$isOpened,
     routes.duplicates.$isOpened, routes.botMonitor.$isOpened, routes.adminSources.$isOpened, routes.settings.$isOpened,
   ]);
   const item = "flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-sidebar-ink hover:bg-white/10";
@@ -23,6 +24,10 @@ export function Sidebar({ className }: { className?: string }) {
       </div>
       <Link to={routes.dashboard} className={cn(item, dashboardOpen && "bg-white/10 text-white")}><LayoutDashboard className="size-5" />{t("nav.dashboard")}</Link>
       <Link to={routes.queue} className={cn(item, queueOpen && "bg-white/10 text-white")}><ListChecks className="size-5" />{t("nav.queue")}</Link>
+      <Link to={routes.requests} className={cn(item, requestsOpen && "bg-white/10 text-white")}>
+        <Inbox className="size-5" />{t("nav.requests")}
+        {newRequests > 0 && <span className="num ml-auto min-w-6 rounded-full bg-accent px-1.5 text-center text-xs font-bold text-accent-foreground">{newRequests}</span>}
+      </Link>
       <Link to={routes.properties} className={cn(item, propertiesOpen && "bg-white/10 text-white")}><Building2 className="size-5" />{t("nav.properties")}</Link>
       <Link to={routes.duplicates} className={cn(item, duplicatesOpen && "bg-white/10 text-white")}><Copy className="size-5" />{t("nav.duplicates")}</Link>
       <Link to={routes.botMonitor} className={cn(item, botOpen && "bg-white/10 text-white")}><MessageSquare className="size-5" />{t("nav.bot")}</Link>

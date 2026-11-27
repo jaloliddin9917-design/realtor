@@ -8,6 +8,7 @@ import { ChannelsSection } from "./ui/ChannelsSection";
 import { RulesSection } from "./ui/RulesSection";
 import { SourcesSection } from "./ui/SourcesSection";
 import { UsersSection } from "./ui/UsersSection";
+import { SiteSection } from "./ui/SiteSection";
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -23,6 +24,8 @@ export function SettingsPage() {
       ) : (
         <>
           <UsersSection />
+          <Separator />
+          <SiteSection />
           <Separator />
           <SourcesSection />
           <Separator />

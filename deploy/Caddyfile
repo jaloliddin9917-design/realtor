@@ -10,6 +10,12 @@
 	handle /api/* {
 		reverse_proxy api:8000
 	}
+	# the public site's listing links (the app shell with the listing's preview tags, for
+	# Telegram and search engines), its sitemap and robots.txt come from the API
+	@site_pages path /elon/* /sitemap.xml /robots.txt
+	handle @site_pages {
+		reverse_proxy api:8000
+	}
 	handle {
 		root * /srv
 		try_files {path} /index.html
@@ -19,4 +25,11 @@
 		output stdout
 		format json
 	}
+}
+
+# The React build's index.html for the API's /elon/<slug> pages (SPA_SHELL_URL): plain HTTP on
+# the compose network only — this port is not published.
+:8081 {
+	root * /srv
+	file_server
 }

@@ -25,6 +25,9 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://realtor:${POSTGRES_PASSWORD}@postgres:5432/realtor
       CORS_ORIGINS: ${CORS_ORIGINS:-https://${DOMAIN}}
+      # the public site's own address (link previews, sitemap) and where the app shell lives
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://${DOMAIN}}
+      SPA_SHELL_URL: http://caddy:8081/index.html
     command: sh -c "alembic upgrade head && python -m app.api"
     volumes:
       - ./data/photos:/data/photos

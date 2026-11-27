@@ -18,6 +18,7 @@ import app.modules.identity.models  # noqa: F401,E402
 import app.modules.listings.models  # noqa: F401,E402
 import app.modules.outreach.models  # noqa: F401,E402
 import app.modules.properties.models  # noqa: F401,E402
+import app.modules.site.models  # noqa: F401,E402
 import app.worker.models  # noqa: F401,E402
 from app.core.db import make_engine
 from app.core.settings import get_settings

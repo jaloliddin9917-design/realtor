@@ -1,6 +1,6 @@
-import { createEffect, createStore, sample } from "effector";
+import { createEffect, createEvent, createStore, sample } from "effector";
 import { toast } from "sonner";
-import { fetchUsers, type SettingUser } from "./api";
+import { fetchSiteSettings, fetchUsers, type SettingUser, type SiteSettings } from "./api";
 import { isApiProblem } from "@/shared/api";
 import { i18n, problemKey } from "@/shared/i18n";
 
@@ -16,3 +16,14 @@ const toastErrorFx = createEffect((e: unknown) => {
   toast.error(i18n.t(isApiProblem(e) ? problemKey(e.code) : "errors.network"));
 });
 sample({ clock: fetchUsersFx.failData, target: toastErrorFx });
+
+/** The public site's settings — loaded with the Settings screen (app/router.ts). */
+export const fetchSiteSettingsFx = createEffect(fetchSiteSettings);
+export const $siteSettings = createStore<SiteSettings | null>(null).on(fetchSiteSettingsFx.doneData, (_, s) => s);
+/** A section's save landed (features/settings/*): show the stored values. */
+export const siteSettingsSaved = createEvent<SiteSettings>();
+$siteSettings.on(siteSettingsSaved, (_, s) => s);
+/** A user row changed (features/settings/user-telegram): replace it in place. */
+export const userUpdated = createEvent<SettingUser>();
+$users.on(userUpdated, (users, u) => users.map((x) => (x.id === u.id ? u : x)));
+sample({ clock: fetchSiteSettingsFx.failData, target: toastErrorFx });

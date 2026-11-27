@@ -169,10 +169,20 @@ class DuplicateOut(BaseModel):
     score: float
 
 
+class PropertyPublication(BaseModel):
+    """The property's public version on the agency site, as the property page shows it."""
+
+    status: Literal["draft", "published", "unpublished"]
+    slug: str | None
+    # published and the property is neither marked taken/sold nor removed from its source
+    visible: bool
+
+
 class PropertyDetail(PropertyRow):
     listings: list[ListingOut]
     status_events: list[StatusEventOut]
     duplicates: list[DuplicateOut]
+    publication: PropertyPublication | None = None
 
 
 class StatusIn(BaseModel):

@@ -68,9 +68,12 @@ describe("SettingsPage", () => {
     // the rules section reads $meta.rules — real values, displayed read-only
     expect(screen.getByText("4 soat")).toBeInTheDocument();
     expect(screen.getByText("≥ 0.75")).toBeInTheDocument();
-    // no editable inputs and no Save button — there is no rules-persistence endpoint
+    // no editable inputs and no Save button in the rules — there is no rules-persistence
+    // endpoint; the page's one Save button belongs to the public site's contacts form
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Saqlash" })).not.toBeInTheDocument();
+    const saves = screen.getAllByRole("button", { name: "Saqlash" });
+    expect(saves).toHaveLength(1);
+    expect(saves[0]?.closest("form")).toHaveAccessibleName("Sayt");
   });
 
   it("renders the add-user dialog trigger", async () => {
