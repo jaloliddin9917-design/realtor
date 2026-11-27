@@ -4,5 +4,6 @@ import type { Lang } from "@/shared/config";
 
 export const languageChanged = createEvent<Lang>();
 const changeLanguageFx = createEffect(async (lang: Lang) => { await i18n.changeLanguage(lang); return lang; });
-export const $lang = createStore<Lang>((i18n.language?.startsWith("ru") ? "ru" : "uz") as Lang).on(changeLanguageFx.doneData, (_, l) => l);
+const detected = (lng: string | undefined): Lang => (lng?.startsWith("ru") ? "ru" : lng?.startsWith("zh") ? "zh" : "uz");
+export const $lang = createStore<Lang>(detected(i18n.language)).on(changeLanguageFx.doneData, (_, l) => l);
 sample({ clock: languageChanged, target: changeLanguageFx });

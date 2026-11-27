@@ -14,6 +14,7 @@ import { $site, fetchListingFx, fetchListingsFx, fetchSiteFx, toPublicQuery } fr
 import { fetchSourcesFx } from "@/entities/source";
 import { fetchCountFx, requestsRequested } from "@/entities/site-request";
 import { editorOpened } from "@/features/publication/edit";
+import { $lang, languageChanged } from "@/features/i18n/switch-language";
 import { router, routes } from "@/shared/router";
 
 export function chainAuthorized<P extends RouteParams>(route: RouteInstance<P>): RouteInstance<P> {
@@ -66,6 +67,16 @@ sample({ clock: [routes.siteListing.opened, routes.siteListing.updated], fn: ({ 
 // the publish editor loads the property's publication (or a prefilled draft), the property
 // itself and the realtors who can be its contact
 sample({ clock: [authorized.publish.opened, authorized.publish.updated], fn: ({ params }) => params.id, target: editorOpened });
+
+// the CRM exists in Uzbek and Russian only: a visitor who chose Chinese on the public site
+// and then opens the CRM (the login page or any screen) gets Uzbek
+sample({
+  clock: [routes.login.opened, ...Object.values(authorized).map((route) => route.opened)],
+  source: $lang,
+  filter: (lang) => lang === "zh",
+  fn: () => "uz" as const,
+  target: languageChanged,
+});
 
 // the requests inbox loads its tab when it opens; the sidebar badge (new requests the user can
 // act on) refreshes whenever a CRM page opens

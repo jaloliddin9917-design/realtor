@@ -6,7 +6,7 @@ export function formatMoney(amountMinor: number | null, currency: string | null,
   const major = Math.round(amountMinor / 100);
   const grouped = major.toLocaleString("en-US").replace(/,/g, " ");
   if (currency === "USD") return `$${grouped}`;
-  if (currency === "UZS") return `${grouped} ${locale === "ru" ? "сум" : "so'm"}`;
+  if (currency === "UZS") return `${grouped} ${locale === "ru" ? "сум" : locale === "zh" ? "苏姆" : "so'm"}`;
   return `${grouped} ${currency}`;
 }
 

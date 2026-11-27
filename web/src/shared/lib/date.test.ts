@@ -11,6 +11,10 @@ describe("formatDate", () => {
     expect(formatDate("2026-09-05T12:13:00Z", "uz", "datetime")).toBe("5-sentabr, 17:13");
     expect(formatDate("2026-09-04T19:05:00Z", "uz", "datetime")).toBe("5-sentabr, 00:05"); // midnight is 00, not 24
   });
+  it("writes Chinese dates for the public site", () => {
+    expect(formatDate("2026-09-05T12:13:00Z", "zh", "date")).toBe("9月5日");
+    expect(formatDate("2026-09-05T12:13:00Z", "zh", "datetime")).toBe("9月5日 17:13");
+  });
   it("returns a dash for null", () => {
     expect(formatDate(null, "uz", "date")).toBe("—");
   });

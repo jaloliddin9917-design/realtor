@@ -19,7 +19,7 @@ export interface PropertyFacts {
   market: string | null;
 }
 
-const LOCALES: Record<string, string> = { uz: "uz-Latn-UZ", ru: "ru-RU" };
+const LOCALES: Record<string, string> = { uz: "uz-Latn-UZ", ru: "ru-RU", zh: "zh-CN" };
 
 /** A plot in sotix — at most two decimals, with the locale's decimal mark ("4,5"). */
 export function formatLand(sotix: number, lang: string): string {

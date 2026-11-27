@@ -19,4 +19,8 @@ describe("formatMoney", () => {
     expect(formatMoney(Infinity, "USD", "uz")).toBe("—");
     expect(formatMoney(-Infinity, "UZS", "uz")).toBe("—");
   });
+  it("names the so'm in the reader's language", () => {
+    expect(formatMoney(589750000, "UZS", "ru")).toBe("5 897 500 сум");
+    expect(formatMoney(589750000, "UZS", "zh")).toBe("5 897 500 苏姆");
+  });
 });

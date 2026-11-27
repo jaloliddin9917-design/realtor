@@ -3,6 +3,8 @@ import { createMemoryHistory } from "history";
 import { $districts } from "@/entities/meta";
 import { $detail } from "@/entities/property";
 import { $sessionChecked, $tokens, sessionRestored } from "@/entities/session";
+import { $lang } from "@/features/i18n/switch-language";
+import { i18n } from "@/shared/i18n";
 import { router, routes } from "@/shared/router";
 import { authorized } from "./router";
 
@@ -226,4 +228,19 @@ describe("public site", () => {
     expect(calls.some((u) => u.endsWith("/api/v1/public/listings/yakkasaroy-abc123"))).toBe(true);
   });
 
+  it("switches a Chinese reader to Uzbek on entering the CRM, which has no Chinese", async () => {
+    const scope = fork({ values: [[$tokens, null], [$lang, "zh"]] });
+    vi.stubGlobal("fetch", publicFetch([]));
+    const history = createMemoryHistory({ initialEntries: ["/login"] });
+    await allSettled(router.setHistory, { scope, params: history });
+    expect(scope.getState($lang)).toBe("uz");
+    expect(i18n.language).toBe("uz");
+  });
+
+  it("keeps Chinese on the public site", async () => {
+    const scope = fork({ values: [[$tokens, null], [$lang, "zh"]] });
+    vi.stubGlobal("fetch", publicFetch([]));
+    await allSettled(router.setHistory, { scope, params: createMemoryHistory({ initialEntries: ["/"] }) });
+    expect(scope.getState($lang)).toBe("zh");
+  });
 });

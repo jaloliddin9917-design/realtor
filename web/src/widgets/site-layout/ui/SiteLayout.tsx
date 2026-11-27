@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { $site } from "@/entities/site";
 import { LanguageSwitch } from "@/features/i18n/switch-language";
+import { SITE_LANGS } from "@/shared/config";
 import { formatPhone } from "@/shared/lib";
 import { routes } from "@/shared/router";
 
@@ -36,7 +37,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             <Link to={routes.home} query={{ deal: "sale" }} className="text-ink no-underline hover:text-primary">{t("deal.sale")}</Link>
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            <LanguageSwitch />
+            <LanguageSwitch langs={SITE_LANGS} />
             {site?.phone && (
               <a href={`tel:${site.phone}`} className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-primary px-4 text-[15px] font-semibold text-white no-underline hover:bg-primary-dark">
                 <Phone className="size-4" aria-hidden="true" />

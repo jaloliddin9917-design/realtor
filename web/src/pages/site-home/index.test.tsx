@@ -6,7 +6,7 @@ import { Provider } from "effector-react";
 import { createMemoryHistory } from "history";
 import { $listingsPage, $site, type PublicCard, type PublicListingsPage } from "@/entities/site";
 import { sendRequestFx } from "@/features/site/request-form";
-import { i18nReady } from "@/shared/i18n";
+import { i18n, i18nReady } from "@/shared/i18n";
 import { router } from "@/shared/router";
 import { SiteHomePage } from ".";
 
@@ -76,4 +76,13 @@ describe("SiteHomePage", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Rahmat! So'rovingiz yuborildi.");
   });
 
+  it("reads in Chinese once a visitor picks 中文", async () => {
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "中文" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "公寓、独栋住宅和商业地产：经纪人核实过的房源" })).toBeInTheDocument();
+    const types = screen.getByRole("navigation", { name: "类别" });
+    expect(within(types).getByRole("link", { name: /公寓\s*1/ })).toBeInTheDocument();
+    expect(screen.getAllByText("价格面议").length).toBeGreaterThan(0);
+    await i18n.changeLanguage("uz");
+  });
 });

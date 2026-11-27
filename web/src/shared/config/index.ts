@@ -5,5 +5,10 @@ export const APP_NAME = "Realtor CRM";
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 export const LANG_STORAGE_KEY = "lang";
 export const TOKEN_STORAGE_KEY = "tokens";
-export const SUPPORTED_LANGS = ["uz", "ru"] as const;
+/** Every language the app has strings for. Chinese covers only the public site. */
+export const SUPPORTED_LANGS = ["uz", "ru", "zh"] as const;
 export type Lang = (typeof SUPPORTED_LANGS)[number];
+/** The languages the CRM offers (its screens exist in Uzbek and Russian only). */
+export const CRM_LANGS: readonly Lang[] = ["uz", "ru"];
+/** The languages the public site offers. */
+export const SITE_LANGS: readonly Lang[] = SUPPORTED_LANGS;
