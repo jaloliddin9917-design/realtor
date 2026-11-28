@@ -1,7 +1,19 @@
 # deploy/Caddyfile — bind-mounted into the caddy service (see docker-compose.yml).
 # DOMAIN=localhost gives Caddy's internal CA for local smoke tests; a real domain gets
-# Let's Encrypt automatically. Photos live under /api/v1/photos, so the single /api/*
+# Let's Encrypt automatically; DOMAIN=:80 serves plain HTTP on a server where another
+# stack's Caddy owns 80/443 and forwards this app's address here (see
+# docker-compose.shared-proxy.yml). Photos live under /api/v1/photos, so the single /api/*
 # route below covers both the JSON API and photos.
+{
+	# Behind that front Caddy, keep the visitor's own address in X-Forwarded-For: the API
+	# rate-limits call-back requests per visitor, and without this every request would look
+	# like it came from the front Caddy. Internet clients are never in these ranges, so a
+	# forged header from outside is still ignored.
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
 {$DOMAIN} {
 	encode gzip
 	request_body {

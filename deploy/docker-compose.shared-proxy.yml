@@ -1,0 +1,26 @@
+# deploy/docker-compose.shared-proxy.yml — for a server where another stack's Caddy already owns
+# ports 80/443 (on the Eskiz VPS: colgbot's) and forwards this app's address here. Add it to
+# every compose command, next to docker-compose.yml:
+#
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.shared-proxy.yml --env-file .env up -d --build
+#
+# with DOMAIN=:80 (plain HTTP, TLS ends at the front Caddy) and PUBLIC_SITE_URL + CORS_ORIGINS set
+# to the public https address in .env. The front Caddy then needs one site block:
+#
+#   realtor.example.uz {
+#   	reverse_proxy realtor-web:80
+#   }
+services:
+  caddy:
+    # the front Caddy holds 80/443; this one is reached over the shared network only
+    ports: !reset []
+    networks:
+      default: {}
+      front:
+        # a name of its own: both stacks call their Caddy service "caddy"
+        aliases: [realtor-web]
+
+networks:
+  front:
+    external: true
+    name: ${FRONT_NETWORK:-colgbot_default}
