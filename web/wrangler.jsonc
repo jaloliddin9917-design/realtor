@@ -1,13 +1,10 @@
 {
-  // Static-assets-only Worker that serves the built Vite SPA (no server code).
-  // Used by the Cloudflare "Workers" Git deploy: build command `pnpm install && pnpm build`
-  // produces ./dist, then `npx wrangler deploy` uploads it. Set the project's Root directory
-  // to `web` so this file and ./dist resolve. See DEPLOY.md.
+  // The app runs on the Eskiz VPS (docs/README.md › Deployment). This old free-tier Worker only
+  // forwards realtor.jaloliddin9917.workers.dev there (cloudflare/redirect.js), so links shared
+  // before the move keep working. Cloudflare still builds it from GitHub (Root directory `web`,
+  // `pnpm install && pnpm build`, then `npx wrangler deploy`); the build output is unused now.
+  // To retire the address completely, delete the Worker "realtor" in the Cloudflare dashboard.
   "name": "realtor",
   "compatibility_date": "2025-09-01",
-  "assets": {
-    "directory": "./dist",
-    // serve index.html for unmatched routes so client-side routes (e.g. /properties/:id) work
-    "not_found_handling": "single-page-application"
-  }
+  "main": "cloudflare/redirect.js"
 }

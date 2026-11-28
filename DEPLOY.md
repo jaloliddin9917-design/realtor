@@ -1,3 +1,5 @@
+> **Retired on 2026-11-28.** The app runs on the Eskiz VPS — see the Deployment section of `docs/README.md`. The Render service no longer exists (its Blueprint `render.yaml` was removed), and the Cloudflare address only forwards to the VPS (`web/cloudflare/redirect.js`). This guide is kept for its history and gotchas.
+
 # Deploying Realtor CRM for free (Uzbekistan-friendly, no credit card)
 
 The app is four pieces: a React SPA, a FastAPI API, a background crawler **worker**, and
