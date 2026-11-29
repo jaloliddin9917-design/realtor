@@ -2029,7 +2029,8 @@
                 "olx",
                 "telegram",
                 "manual",
-                "rentli"
+                "rentli",
+                "joymee"
               ],
               "type": "string"
             },
@@ -4615,7 +4616,8 @@
               "olx",
               "telegram",
               "manual",
-              "rentli"
+              "rentli",
+              "joymee"
             ],
             "title": "Source",
             "type": "string"
@@ -5533,7 +5535,8 @@
               "olx",
               "telegram",
               "manual",
-              "rentli"
+              "rentli",
+              "joymee"
             ],
             "title": "Kind",
             "type": "string"
@@ -5642,7 +5645,8 @@
               "olx",
               "telegram",
               "manual",
-              "rentli"
+              "rentli",
+              "joymee"
             ],
             "title": "Kind",
             "type": "string"

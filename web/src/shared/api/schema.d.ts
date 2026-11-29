@@ -1613,7 +1613,7 @@ export interface components {
             fx: components["schemas"]["FxOut"] | null;
             rules: components["schemas"]["RulesOut"];
             /** Source Kinds */
-            source_kinds: ("olx" | "telegram" | "manual" | "rentli")[];
+            source_kinds: ("olx" | "telegram" | "manual" | "rentli" | "joymee")[];
             /** Statuses */
             statuses: ("new" | "active" | "inactive")[];
         };
@@ -2443,7 +2443,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "olx" | "telegram" | "manual" | "rentli";
+            source: "olx" | "telegram" | "manual" | "rentli" | "joymee";
             /** Source Url */
             source_url: string | null;
             state: components["schemas"]["QueueStateOut"];
@@ -2792,7 +2792,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "olx" | "telegram" | "manual" | "rentli";
+            kind: "olx" | "telegram" | "manual" | "rentli" | "joymee";
             last_run: components["schemas"]["CrawlRunOut"] | null;
             /** Last Run At */
             last_run_at: string | null;
@@ -2824,7 +2824,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "olx" | "telegram" | "manual" | "rentli";
+            kind: "olx" | "telegram" | "manual" | "rentli" | "joymee";
             /** Name */
             name: string;
         };

@@ -70,6 +70,7 @@ def test_closed_value_sets_are_enumerated() -> None:
         "telegram",
         "manual",
         "rentli",
+        "joymee",
     ]
     assert components["ContactOut"]["properties"]["classification"]["enum"] == [
         "owner",

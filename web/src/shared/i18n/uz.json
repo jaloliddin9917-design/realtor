@@ -34,7 +34,7 @@
   "propertyType": { "all": "Hammasi", "apartment": "Kvartira", "house": "Uy", "commercial": "Tijorat" },
   "subtype": { "house": "Hovli", "room": "Xona", "cottage": "Kottej", "part": "Uy qismi", "dacha": "Dala hovli", "townhouse": "Taunxaus", "office": "Ofis", "shop": "Do'kon", "salon": "Salon", "restaurant": "Kafe/restoran", "warehouse": "Ombor", "building": "Alohida bino", "building_part": "Bino qismi", "free_purpose": "Erkin maqsadli", "industrial": "Ishlab chiqarish", "maf": "Kichik bino (MAF)", "recreation": "Dam olish bazasi", "other": "Boshqa" },
   "market": { "new_building": "Yangi bino", "secondary": "Ikkilamchi", "other": "Boshqa" },
-  "kind": { "olx": "OLX", "telegram": "Telegram", "manual": "Qo'lda", "rentli": "Rentli" },
+  "kind": { "olx": "OLX", "telegram": "Telegram", "manual": "Qo'lda", "rentli": "Rentli", "joymee": "Joymee" },
   "classification": { "owner": "Egasi", "agent": "Rieltor", "unknown": "Noma'lum" },
   "actor": { "crawler": "Tizim", "agent": "Agent", "admin": "Admin", "bot": "Bot" },
   "district": { "bektemir": "Bektemir", "chilonzor": "Chilonzor", "mirobod": "Mirobod", "mirzo_ulugbek": "Mirzo Ulug'bek", "olmazor": "Olmazor", "sergeli": "Sergeli", "shayxontohur": "Shayxontohur", "uchtepa": "Uchtepa", "yakkasaroy": "Yakkasaroy", "yangihayot": "Yangihayot", "yashnobod": "Yashnobod", "yunusobod": "Yunusobod" },

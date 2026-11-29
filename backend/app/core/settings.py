@@ -110,6 +110,8 @@ class Settings(BaseSettings):
     olx_photo_interval: float = 0.3
     # rentli.uz pages: one every 3 s at least (a small site; its sitemap says what changed)
     rentli_request_interval: float = 3.0
+    # Joymee's app API: one request every 3 s at least
+    joymee_request_interval: float = 3.0
     olx_max_pages: int = 25
     # The public site's own address (e.g. https://example.uz), for the absolute links in link
     # previews and the sitemap. Empty: links are built from the request's host.

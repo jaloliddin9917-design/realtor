@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.modules.listings.models import CrawlRun, FxRate, Source
 
-SourceKind = Literal["olx", "telegram", "manual", "rentli"]
+SourceKind = Literal["olx", "telegram", "manual", "rentli", "joymee"]
 # every value `pipeline.run_source` and `worker.loop` write to `sources.status`
 SourceStatus = Literal["ok", "failing", "login_required", "paused", "misconfigured"]
 # The six segments the app tracks (spec 2026-10-18-listing-types): what kind of property, and

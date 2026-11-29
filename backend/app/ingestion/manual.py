@@ -28,6 +28,8 @@ HOST_KINDS = {
     "t.me": "telegram",
     "rentli.uz": "rentli",
     "www.rentli.uz": "rentli",
+    "joymee.uz": "joymee",
+    "www.joymee.uz": "joymee",
 }
 
 

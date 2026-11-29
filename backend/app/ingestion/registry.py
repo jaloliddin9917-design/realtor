@@ -5,6 +5,7 @@ from typing import Protocol, runtime_checkable
 
 from app.core.settings import Settings
 from app.ingestion.adapters.base import SourceAdapter
+from app.ingestion.adapters.joymee import JoymeeAdapter
 from app.ingestion.adapters.olx import OlxAdapter
 from app.ingestion.adapters.rentli import RentliAdapter
 from app.ingestion.adapters.telegram import TelegramAdapter
@@ -90,7 +91,13 @@ def build_registry(
     )
     # rentli.uz shares the HTTP client (the OLX adapter closes it) on its own, slower budget
     rentli = RentliAdapter(http, RateLimiter(settings.rentli_request_interval))
-    adapters: dict[str, SourceAdapter] = {"olx": olx, "manual": ManualAdapter(), "rentli": rentli}
+    joymee = JoymeeAdapter(http, RateLimiter(settings.joymee_request_interval))
+    adapters: dict[str, SourceAdapter] = {
+        "olx": olx,
+        "manual": ManualAdapter(),
+        "rentli": rentli,
+        "joymee": joymee,
+    }
     factories: dict[str, Callable[[], SourceAdapter]] = {}
     if telegram_client is not None:
         adapters["telegram"] = TelegramAdapter(

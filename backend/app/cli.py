@@ -131,7 +131,7 @@ def _default_olx_name(url: str) -> str:
 
 @app.command("add-source")
 def add_source(
-    kind: str = typer.Argument(..., help="telegram | olx | rentli"),
+    kind: str = typer.Argument(..., help="telegram | olx | rentli | joymee"),
     target: str = typer.Argument(..., help="@peer or category url"),
     name: str | None = typer.Option(None),
     interval: int = typer.Option(900),
@@ -140,8 +140,8 @@ def add_source(
     ),
     deal_type: str | None = typer.Option(None, help="rent | sale (unset = rent)"),
 ) -> None:
-    if kind not in ("telegram", "olx", "rentli"):
-        raise typer.BadParameter("kind must be telegram, olx or rentli")
+    if kind not in ("telegram", "olx", "rentli", "joymee"):
+        raise typer.BadParameter("kind must be telegram, olx, rentli or joymee")
     if property_type is not None and property_type not in PROPERTY_TYPES:
         raise typer.BadParameter("property type must be apartment, house or commercial")
     if deal_type is not None and deal_type not in DEAL_TYPES:
@@ -158,6 +158,8 @@ def add_source(
         if kind == "telegram"
         else "rentli"
         if kind == "rentli"
+        else f"joymee-{property_type or 'apartment'}-{deal_type or 'rent'}"
+        if kind == "joymee"
         else _default_olx_name(target)
     )
 
