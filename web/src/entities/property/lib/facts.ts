@@ -52,7 +52,9 @@ export function propertyFacts(p: PropertyFacts, t: TFunction, lang: string): str
     parts = [kind ? t(subtypeKey(kind)) : null, area, floor];
   } else {
     const market = p.deal_type === "sale" && p.market && p.market !== "other" ? t(marketKey(p.market)).toLocaleLowerCase() : null;
-    parts = [rooms, floor, area, market];
+    // a room in a flat (Rentli's "room" listings): say so before the flat's own facts
+    const room = p.subtypes.includes("room") ? t(subtypeKey("room")) : null;
+    parts = [room, rooms, floor, area, market];
   }
   return parts.filter((x): x is string => x != null);
 }

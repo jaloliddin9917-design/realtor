@@ -32,6 +32,7 @@ def normalize_db_url(url: str) -> str:
         params["ssl"] = "require"
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), parts.fragment))
 
+
 # Everything the browser talks to sits under one prefix — photos included — so a
 # deployment needs a single reverse-proxy route for `/api`. Here rather than in
 # `app/api/` because `app/modules/` builds photo URLs and must not import the API layer.
@@ -107,6 +108,8 @@ class Settings(BaseSettings):
     # photos come from *.olxcdn.com, not olx.uz: a separate, much smaller interval, or a
     # first full walk (~15k photo requests) would take ~9 h at the page rate alone
     olx_photo_interval: float = 0.3
+    # rentli.uz pages: one every 3 s at least (a small site; its sitemap says what changed)
+    rentli_request_interval: float = 3.0
     olx_max_pages: int = 25
     # The public site's own address (e.g. https://example.uz), for the absolute links in link
     # previews and the sitemap. Empty: links are built from the request's host.

@@ -65,7 +65,12 @@ def test_closed_value_sets_are_enumerated() -> None:
         "active",
         "inactive",
     ]
-    assert components["SourceRef"]["properties"]["kind"]["enum"] == ["olx", "telegram", "manual"]
+    assert components["SourceRef"]["properties"]["kind"]["enum"] == [
+        "olx",
+        "telegram",
+        "manual",
+        "rentli",
+    ]
     assert components["ContactOut"]["properties"]["classification"]["enum"] == [
         "owner",
         "agent",

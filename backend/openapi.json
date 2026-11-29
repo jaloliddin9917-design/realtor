@@ -2028,7 +2028,8 @@
               "enum": [
                 "olx",
                 "telegram",
-                "manual"
+                "manual",
+                "rentli"
               ],
               "type": "string"
             },
@@ -4613,7 +4614,8 @@
             "enum": [
               "olx",
               "telegram",
-              "manual"
+              "manual",
+              "rentli"
             ],
             "title": "Source",
             "type": "string"
@@ -5530,7 +5532,8 @@
             "enum": [
               "olx",
               "telegram",
-              "manual"
+              "manual",
+              "rentli"
             ],
             "title": "Kind",
             "type": "string"
@@ -5638,7 +5641,8 @@
             "enum": [
               "olx",
               "telegram",
-              "manual"
+              "manual",
+              "rentli"
             ],
             "title": "Kind",
             "type": "string"

@@ -6,6 +6,7 @@ from typing import Protocol, runtime_checkable
 from app.core.settings import Settings
 from app.ingestion.adapters.base import SourceAdapter
 from app.ingestion.adapters.olx import OlxAdapter
+from app.ingestion.adapters.rentli import RentliAdapter
 from app.ingestion.adapters.telegram import TelegramAdapter
 from app.ingestion.adapters.telegram.client import TelegramClientLike, make_client
 from app.ingestion.http import CurlCffiClient, HttpClient, RateLimiter
@@ -87,7 +88,9 @@ def build_registry(
         photo_limiter=RateLimiter(settings.olx_photo_interval),
         max_pages=settings.olx_max_pages,
     )
-    adapters: dict[str, SourceAdapter] = {"olx": olx, "manual": ManualAdapter()}
+    # rentli.uz shares the HTTP client (the OLX adapter closes it) on its own, slower budget
+    rentli = RentliAdapter(http, RateLimiter(settings.rentli_request_interval))
+    adapters: dict[str, SourceAdapter] = {"olx": olx, "manual": ManualAdapter(), "rentli": rentli}
     factories: dict[str, Callable[[], SourceAdapter]] = {}
     if telegram_client is not None:
         adapters["telegram"] = TelegramAdapter(

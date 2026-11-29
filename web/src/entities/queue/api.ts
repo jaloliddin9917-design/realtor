@@ -3,7 +3,8 @@ import { api, unwrap, type Schemas } from "@/shared/api";
 export type QueueStateKind = "mine" | "new" | "locked" | "retry";
 export type OwnerClassification = "owner" | "agent" | "unknown";
 export type AvailabilityStatus = "vacant" | "taken" | "unknown";
-export type QueueSource = "olx" | "telegram" | "manual";
+/** Where the item's ad came from — the API's own set, so a new source kind needs no edit here. */
+export type QueueSource = Schemas["QueueItemOut"]["source"];
 
 export interface QueueOwner {
   phone: string;

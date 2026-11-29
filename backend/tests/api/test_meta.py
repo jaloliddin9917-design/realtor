@@ -24,7 +24,7 @@ async def test_meta_lists_the_values_the_web_filters_by(
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["statuses"] == ["new", "active", "inactive"]
-    assert body["source_kinds"] == ["olx", "telegram", "manual"]
+    assert body["source_kinds"] == ["olx", "telegram", "manual", "rentli"]
     assert body["contact_classifications"] == ["owner", "agent", "unknown"]
     # the canonical district keys, exactly as the parser writes them onto listings
     assert body["districts"] == sorted(DISTRICTS)

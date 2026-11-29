@@ -22,7 +22,13 @@ from app.modules.listings.service import SeenWindow
 if TYPE_CHECKING:  # the registry imports this module; import it for typing only
     from app.ingestion.registry import AdapterRegistry
 
-HOST_KINDS = {"olx.uz": "olx", "www.olx.uz": "olx", "t.me": "telegram"}
+HOST_KINDS = {
+    "olx.uz": "olx",
+    "www.olx.uz": "olx",
+    "t.me": "telegram",
+    "rentli.uz": "rentli",
+    "www.rentli.uz": "rentli",
+}
 
 
 class ManualAdapter:

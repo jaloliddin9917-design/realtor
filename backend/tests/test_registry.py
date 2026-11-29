@@ -40,7 +40,9 @@ def test_build_registry_wires_adapters_from_settings_without_touching_network_or
         _env_file=None, olx_request_interval=1.5, olx_max_pages=7, olx_photo_interval=0.25
     )
     registry = build_registry(settings, telegram_client=FakeTelegramClient())
-    assert registry.kinds == ["manual", "olx", "telegram"]
+    assert registry.kinds == ["manual", "olx", "rentli", "telegram"]
+    rentli = registry.get("rentli")
+    assert rentli.limiter.min_interval == settings.rentli_request_interval  # type: ignore[attr-defined]
     olx = registry.get("olx")
     assert isinstance(olx, OlxAdapter)
     assert olx.limiter.min_interval == settings.olx_request_interval

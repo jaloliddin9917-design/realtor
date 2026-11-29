@@ -28,7 +28,7 @@ ResultingStatus = Literal["vacant", "taken", "unchanged"]
 AvailabilityStatus = Literal["vacant", "taken", "unknown"]
 OwnerClassification = Literal["owner", "agent", "unknown"]
 QueueStateKind = Literal["mine", "locked", "new", "retry"]
-QueueSource = Literal["olx", "telegram", "manual"]
+QueueSource = Literal["olx", "telegram", "manual", "rentli"]
 QueueScope = Literal["all", "today", "retry"]
 NextCheckChoice = Literal["in_3_days", "tomorrow", "date"]
 

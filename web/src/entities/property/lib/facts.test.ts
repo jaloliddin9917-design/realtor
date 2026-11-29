@@ -12,6 +12,8 @@ describe("propertyFacts", () => {
 
   it("apartment: rooms · floor · area, plus the market on a sale", () => {
     expect(propertyFacts(apartment, t(), "uz")).toEqual(["2-xonali", "4/9 qavat", "60 m²"]);
+    // a room rental in that flat says so first
+    expect(propertyFacts({ ...apartment, subtypes: ["room"] }, t(), "uz")).toEqual(["Xona", "2-xonali", "4/9 qavat", "60 m²"]);
     expect(propertyFacts({ ...apartment, deal_type: "sale", market: "new_building" }, t(), "uz"))
       .toEqual(["2-xonali", "4/9 qavat", "60 m²", "yangi bino"]);
   });
