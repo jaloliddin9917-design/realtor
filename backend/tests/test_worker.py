@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.settings import Settings
 from app.ingestion.registry import AdapterRegistry
+from app.modules.contacts.models import Contact
 from app.modules.dedupe.config import load_config
 from app.modules.listings.models import CrawlRun, FxRate, Source
 from app.modules.listings.service import SeenWindow
+from app.modules.properties.models import Property
 from app.worker.loop import daily_due, daily_jobs, due_sources, heartbeat, run_due_sources, tick
 from app.worker.models import WorkerHeartbeat
 from tests.fakes import FakeAdapter, payload, savepoint_session_factory
@@ -79,6 +81,30 @@ async def test_run_due_sources_commits_even_when_a_source_fails(
         and broken.status == "failing"
         and broken.next_run_at == NOW + timedelta(seconds=900)
     )
+
+
+async def test_a_crawl_run_is_followed_by_a_purge_of_realtor_objects(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    # owners only: a poster that has turned out to be a realtor loses their objects after the run
+    source = Source(kind="telegram", name="ok", config={"peer": "@ok"})
+    realtor = Contact(kind="phone", identifier="+998935550000", classification="agent")
+    db.add_all([source, realtor])
+    await db.flush()
+    leftover = Property(
+        status="new", first_seen_at=NOW, last_seen_at=NOW, probable_owner_contact_id=realtor.id
+    )
+    db.add(leftover)
+    await db.flush()
+    leftover_id = leftover.id
+    registry = AdapterRegistry(
+        {"telegram": FakeAdapter([payload("1", OWNER)], SeenWindow({"1"}, NOW - timedelta(days=1)))}
+    )
+    factory = await savepoint_session_factory(db)
+    run_ids = await run_due_sources(factory, registry, cfg=CFG, photo_dir=tmp_path, now=NOW)
+    assert len(run_ids) == 1
+    db.expire_all()
+    assert await db.get(Property, leftover_id) is None
 
 
 async def test_run_due_sources_recovers_when_a_source_commit_fails(

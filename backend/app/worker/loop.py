@@ -28,6 +28,7 @@ from app.modules.dedupe.config import DedupeConfig, load_config
 from app.modules.listings.fx import refresh_rate
 from app.modules.listings.models import CrawlRun, Source
 from app.modules.listings.service import age_out
+from app.modules.properties.purge import purge_realtor_objects
 from app.modules.properties.service import recompute_many
 from app.worker.models import WorkerHeartbeat
 
@@ -118,6 +119,7 @@ async def run_due_sources(
                     changed=run.changed,
                     failed=run.failed,
                     removed=run.removed,
+                    skipped=run.skipped,
                     error=run.error,
                 )
             except Exception as exc:  # noqa: BLE001 — the bookkeeping is already on the session; commit it
@@ -136,6 +138,7 @@ async def run_due_sources(
                     commit_failed = True
             if commit_failed:
                 continue
+            succeeded = run_id is not None
             if run_id is None:  # a failed run's row was written by run_source before it raised
                 # no unique constraint on (source_id, started_at): take the latest
                 # instead of `scalar_one_or_none()`, which would raise on duplicates.
@@ -149,7 +152,29 @@ async def run_due_sources(
                 run_id = found.id if found else None
             if run_id is not None:
                 run_ids.append(run_id)
+            if succeeded:
+                await _purge_realtors(session, source.name)
     return run_ids
+
+
+async def _purge_realtors(session: AsyncSession, source_name: str) -> None:
+    """Owners only: after a crawl run, delete the realtor objects that have come to light — a
+    poster that only now turns out to be a realtor (`app.modules.properties.purge`). Its own
+    transaction, after the run's commit; a failure is logged and never stops the crawl."""
+    try:
+        purged = await purge_realtor_objects(session)
+        await session.commit()
+    except Exception as exc:  # noqa: BLE001 — a failed purge must not stop the other sources
+        await session.rollback()
+        log.warning("realtors_purge_failed", source=source_name, error=str(exc))
+        return
+    if purged.properties:
+        log.info(
+            "realtors_purged",
+            source=source_name,
+            properties=purged.properties,
+            listings=purged.listings,
+        )
 
 
 def daily_due(last: datetime | None, now: datetime, tz: str, hour: int) -> bool:

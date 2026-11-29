@@ -11,7 +11,7 @@ from app.ingestion.adapters.base import (
     ListingGone,
     RawRef,
 )
-from app.ingestion.adapters.olx import OlxAdapter
+from app.ingestion.adapters.olx import OlxAdapter, page_url
 from app.ingestion.adapters.olx.state import (
     ad_to_payload,
     detail_ad,
@@ -28,6 +28,9 @@ FIX = Path(__file__).parent / "fixtures" / "olx"
 LIST_HTML = (FIX / "list_page.html").read_text(encoding="utf-8")
 DETAIL_HTML = (FIX / "detail_page.html").read_text(encoding="utf-8")
 BASE = "https://www.olx.uz/nedvizhimost/kvartiry/arenda-dolgosrochnaya/tashkent/?search%5Border%5D=created_at:desc"
+# what the adapter requests: OLX's "Частное лицо" filter on every list page (owners only)
+PAGE1 = BASE + "&search%5Bprivate_business%5D=private"
+PAGE2 = PAGE1 + "&page=2"
 PHONES_JSON = json.dumps({"data": {"phones": ["+99 893 1793333"]}})
 
 
@@ -62,6 +65,18 @@ class _CountingLimiter(RateLimiter):
         await super().wait()
 
 
+def test_every_list_page_asks_olx_for_private_persons_only() -> None:
+    # owners only: OLX's own "Частное лицо" filter, on page 1 as on every later page
+    assert page_url(BASE, 1) == BASE + "&search%5Bprivate_business%5D=private"
+    assert page_url(BASE, 3) == BASE + "&search%5Bprivate_business%5D=private&page=3"
+    # a source URL that already names the filter (or another value) ends up with exactly one
+    assert page_url(BASE + "&search%5Bprivate_business%5D=business", 2) == (
+        BASE + "&search%5Bprivate_business%5D=private&page=2"
+    )
+    bare = "https://www.olx.uz/nedvizhimost/doma/arenda-dolgosrochnaya/tashkent/"
+    assert page_url(bare, 1) == bare + "?search%5Bprivate_business%5D=private"
+
+
 def _adapter(routes: dict[str, tuple[int, bytes]], **kw: object) -> tuple[OlxAdapter, FakeHttp]:
     http = FakeHttp(routes)
     return OlxAdapter(http, RateLimiter(0, jitter=0, sleep=_no_sleep), **kw), http  # type: ignore[arg-type]
@@ -69,8 +84,8 @@ def _adapter(routes: dict[str, tuple[int, bytes]], **kw: object) -> tuple[OlxAda
 
 def _routes() -> dict[str, tuple[int, bytes]]:
     routes = {
-        BASE: (200, LIST_HTML.encode()),
-        BASE + "&page=2": (404, b""),
+        PAGE1: (200, LIST_HTML.encode()),
+        PAGE2: (404, b""),
         "https://www.olx.uz/api/v1/offers/65000001/limited-phones/": (200, PHONES_JSON.encode()),
         "https://frankfurt.apollo.olxcdn.com:443/v1/files/fixture-1-0-UZ/image;s=1280x960": (
             200,
@@ -212,7 +227,7 @@ async def test_discover_yields_new_and_changed_only_and_keeps_window() -> None:
     refs = [r async for r in adapter.discover(source)]
     assert [r.external_id for r in refs] == ["65000001", "65000002", "65000003"]
     assert refs[0].posted_at == datetime.fromisoformat("2026-08-28T00:55:10+05:00")
-    assert http.calls == [BASE, BASE + "&page=2"]  # run 1 walks every page to the end
+    assert http.calls == [PAGE1, PAGE2]  # run 1 walks every page to the end
     for ref in refs:
         await adapter.fetch(ref)
     window = await adapter.seen_window(source)
@@ -222,13 +237,13 @@ async def test_discover_yields_new_and_changed_only_and_keeps_window() -> None:
     # second run: nothing changed → no refs, and the walk stops after page 1
     calls = len(http.calls)
     found, _ = await _run(adapter, source)
-    assert found == [] and _list_calls(http, calls) == [BASE]
+    assert found == [] and _list_calls(http, calls) == [PAGE1]
 
     # a changed signature → one ref, and the walk goes on past page 1 again
     source.state = {**source.state, "known": {**source.state["known"], "65000002": "stale"}}
     calls = len(http.calls)
     found, _ = await _run(adapter, source)
-    assert found == ["65000002"] and _list_calls(http, calls) == [BASE, BASE + "&page=2"]
+    assert found == ["65000002"] and _list_calls(http, calls) == [PAGE1, PAGE2]
 
 
 async def test_removal_window_ignores_promoted_ads_and_uses_last_refresh() -> None:
@@ -236,7 +251,7 @@ async def test_removal_window_ignores_promoted_ads_and_uses_last_refresh() -> No
     # ad, so min(createdTime) would push the removal boundary six weeks back over pages
     # the walk never visited. Demoted, its own lastRefreshTime is the honest boundary.
     routes = _routes()
-    routes[BASE] = (200, _demote(LIST_HTML, "fixture-2-ID00002").encode())
+    routes[PAGE1] = (200, _demote(LIST_HTML, "fixture-2-ID00002").encode())
     adapter, _ = _adapter(routes)
     source = Source(kind="olx", name="olx", config={"url": BASE}, state={})
     _, window = await _run(adapter, source)
@@ -248,7 +263,7 @@ async def test_removal_window_ignores_promoted_ads_and_uses_last_refresh() -> No
 async def test_removal_window_falls_back_to_created_time() -> None:
     routes = _routes()
     page = _demote(LIST_HTML, "fixture-3-ID00003")
-    routes[BASE] = (200, _without_last_refresh(page, "2026-08-28T15:21:03+05:00").encode())
+    routes[PAGE1] = (200, _without_last_refresh(page, "2026-08-28T15:21:03+05:00").encode())
     adapter, _ = _adapter(routes)
     source = Source(kind="olx", name="olx", config={"url": BASE}, state={})
     _, window = await _run(adapter, source)
@@ -358,11 +373,11 @@ async def test_full_walk_drops_a_delisted_ad_from_known() -> None:
     assert set(source.state["known"]) == {"65000001", "65000002", "65000003"}
 
     # run 2 is a full walk again (full_walk_every=2) and 65000002 is no longer listed
-    routes[BASE] = (200, _without_ad(LIST_HTML, "65000002", "65000003").encode())
+    routes[PAGE1] = (200, _without_ad(LIST_HTML, "65000002", "65000003").encode())
     calls = len(http.calls)
     found, window = await _run(adapter, source)
     assert found == []  # the two survivors are unchanged, so nothing is re-yielded
-    assert _list_calls(http, calls) == [BASE, BASE + "&page=2"]  # full walk despite fresh == 0
+    assert _list_calls(http, calls) == [PAGE1, PAGE2]  # full walk despite fresh == 0
     assert window is not None and window.ids == {"65000001", "65000003"}
     assert set(source.state["known"]) == {"65000001", "65000003"}
 
@@ -378,7 +393,7 @@ async def test_404_on_a_later_list_page_ends_pagination() -> None:
     adapter, http = _adapter(_routes())
     source = Source(kind="olx", name="olx", config={"url": BASE}, state={})
     refs = [r async for r in adapter.discover(source)]
-    assert len(refs) == 3 and http.calls == [BASE, BASE + "&page=2"]
+    assert len(refs) == 3 and http.calls == [PAGE1, PAGE2]
 
 
 async def test_fetch_uses_detail_page_and_phone_endpoint() -> None:
@@ -524,7 +539,7 @@ async def test_fetch_404_and_inactive_raise_listing_gone() -> None:
 async def test_blocked_http_status_raises_backoff_with_a_one_minute_floor(status: int) -> None:
     # escalation is the pipeline's job (it owns source.state); the adapter only names the
     # shortest sane pause and why
-    adapter, _ = _adapter({BASE: (status, b"slow down")})
+    adapter, _ = _adapter({PAGE1: (status, b"slow down")})
     source = Source(kind="olx", name="olx", config={"url": BASE}, state={})
     with pytest.raises(AdapterBackoff) as info:
         _ = [r async for r in adapter.discover(source)]

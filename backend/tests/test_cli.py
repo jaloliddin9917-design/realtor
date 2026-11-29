@@ -406,3 +406,11 @@ def test_add_source_records_the_segment_it_crawls(cli_env: None) -> None:
         app, ["add-source", "olx", url, "--name", "olx-cli-bad", "--property-type", "villa"]
     )
     assert bad.exit_code != 0
+
+
+def test_purge_realtors_dry_run_only_counts(cli_env: None) -> None:
+    from app.cli import app
+
+    result = runner.invoke(app, ["purge-realtors", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert "realtor objects would be deleted" in result.output

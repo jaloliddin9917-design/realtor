@@ -152,6 +152,21 @@ async def test_listings_outside_window_are_not_counted_as_missed(db: AsyncSessio
     assert listings[2].miss_count == 0
 
 
+async def test_a_private_only_walk_does_not_miss_business_ads(db: AsyncSession) -> None:
+    # The OLX crawl lists private persons only, so an owner object's business ad (an agency
+    # re-advertising the same flat) is never on the walk — that says nothing about it being gone.
+    s = await _source(db)
+    listings = await _three_listings(db, s)
+    listings[1].business_account = True
+    await db.flush()
+    window = SeenWindow(ids={"0"}, oldest_posted_at=NOW - timedelta(days=2), private_only=True)
+    await apply_misses(db, s.id, window, NOW)
+    await db.refresh(listings[1])
+    await db.refresh(listings[2])
+    assert listings[1].miss_count == 0  # business ad: not on this walk by design
+    assert listings[2].miss_count == 1  # private ad the walk should have seen
+
+
 async def test_seen_resets_miss_count(db: AsyncSession) -> None:
     s = await _source(db)
     listings = await _three_listings(db, s)

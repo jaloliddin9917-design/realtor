@@ -389,5 +389,35 @@ def refresh_fx() -> None:
     _run(go)
 
 
+@app.command("purge-realtors")
+def purge_realtors(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Only count what would be deleted."),
+    batch: int = typer.Option(500, help="Objects deleted per transaction."),
+) -> None:
+    """Owners only: delete realtor objects nobody on the team has worked on — whole, with their
+    ads, photos, raw payloads and history. Run once after deploying; afterwards the worker does
+    the same after every crawl run."""
+    from app.modules.properties.purge import (
+        PurgeResult,
+        count_realtor_objects,
+        purge_realtor_objects,
+    )
+
+    async def go(session: AsyncSession) -> None:
+        total = await count_realtor_objects(session)
+        if dry_run:
+            typer.echo(f"{total} realtor objects would be deleted")
+            return
+        done = PurgeResult()
+        while (step := await purge_realtor_objects(session, limit=batch)).properties:
+            await session.commit()
+            done.properties += step.properties
+            done.listings += step.listings
+            typer.echo(f"deleted {done.properties}/{total} realtor objects ({done.listings} ads)")
+        typer.echo(f"done: {done.properties} realtor objects and {done.listings} ads deleted")
+
+    _run(go)
+
+
 if __name__ == "__main__":
     app()

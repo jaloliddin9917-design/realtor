@@ -36,12 +36,23 @@ PHONES_URL = "https://www.olx.uz/api/v1/offers/{id}/limited-phones/"
 _AD_URL = re.compile(r"-ID[0-9A-Za-z]+\.html$", re.IGNORECASE)
 
 
+# Owners only: OLX's own "Частное лицо" filter. Agencies post as business accounts, which this
+# leaves out of the list, so their ads are never fetched (realtors posting as private persons
+# are caught later — see app/ingestion/owners.py).
+PRIVATE_ONLY = ("search[private_business]", "private")
+
+
 def page_url(base: str, page: int) -> str:
-    if page <= 1:
-        return base  # the category URL as configured; page 1 needs no rewriting at all
+    """List page `page` of a source's category URL, always for private persons only."""
     parts = urlsplit(base)
-    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "page"]
-    query.append(("page", str(page)))
+    query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k not in ("page", PRIVATE_ONLY[0])
+    ]
+    query.append(PRIVATE_ONLY)
+    if page > 1:
+        query.append(("page", str(page)))
     # safe=":" — urlencode's default quoting escapes ":" to "%3A", which would mangle
     # OLX's own query values (e.g. "created_at:desc"). Both forms are equivalent over
     # HTTP, but leaving ":" alone matches what a browser sends.
@@ -263,7 +274,10 @@ class OlxAdapter:
             new_known = {**known, **confirmed}
         source.state = {**source.state, "known": new_known}
         return SeenWindow(
-            ids=set(walk.walked), oldest_posted_at=min(walk.boundary) if walk.boundary else None
+            ids=set(walk.walked),
+            oldest_posted_at=min(walk.boundary) if walk.boundary else None,
+            # the walk lists private persons only: a business ad's absence says nothing
+            private_only=True,
         )
 
     async def download_photo(self, ref: Any) -> bytes:

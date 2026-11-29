@@ -24,6 +24,7 @@ from app.ingestion.adapters.base import (
     SourceAdapter,
 )
 from app.ingestion.http import bump_backoff, reset_backoff
+from app.ingestion.owners import realtor_reason
 from app.ingestion.parse import parse_text
 from app.ingestion.photos import prune_photos, save_listing_photo
 from app.modules.contacts.scoring import (
@@ -168,15 +169,25 @@ async def process_raw(
                     # never serves anyway. A URL-less ref can't be hotlinked, so skip it entirely.
                     if src is not None:
                         await save_listing_photo(
-                            session, photo_dir, listing, position, None,
-                            source_url=src, hotlink_only=True,
+                            session,
+                            photo_dir,
+                            listing,
+                            position,
+                            None,
+                            source_url=src,
+                            hotlink_only=True,
                         )
                     continue
                 try:
                     data = await adapter.download_photo(ref)
                 except Exception as exc:  # noqa: BLE001 — a photo must never block the listing (§10)
                     await save_listing_photo(
-                        session, photo_dir, listing, position, None, error=str(exc)[:500],
+                        session,
+                        photo_dir,
+                        listing,
+                        position,
+                        None,
+                        error=str(exc)[:500],
                         source_url=src,
                     )
                     continue
@@ -249,7 +260,10 @@ async def run_source(
     photo_dir: Path,
     now: datetime,
     download_photos: bool = True,
+    skip_realtors: bool = True,
 ) -> CrawlRun:
+    """`skip_realtors` (owners only): a fetched ad that is a realtor's is counted in
+    `run.skipped` and not stored — see `app.ingestion.owners`."""
     run = CrawlRun(source_id=source.id, started_at=now)
     session.add(run)
     await session.flush()
@@ -271,6 +285,11 @@ async def run_source(
                     )
                 ).scalar_one_or_none()
                 payload = await adapter.fetch(ref)
+                # owners only: a realtor's ad is left out before anything is stored (the walk
+                # already remembers it, so it is not fetched again unless it changes)
+                if skip_realtors and await realtor_reason(session, payload) is not None:
+                    run.skipped += 1
+                    continue
                 async with session.begin_nested():
                     raw, created, changed = await store_raw(session, source, payload, now)
             except ListingGone:

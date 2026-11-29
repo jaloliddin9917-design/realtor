@@ -19,6 +19,9 @@ from app.modules.listings.models import Listing, RawListing
 class SeenWindow:
     ids: set[str]
     oldest_posted_at: datetime | None
+    # the walk listed private persons only (OLX "Частное лицо"), so business-account ads were
+    # never on it and must not count as missed
+    private_only: bool = False
 
 
 def content_hash(payload: dict[str, Any]) -> str:
@@ -181,6 +184,8 @@ async def apply_misses(
             RawListing.external_id.not_in(window.ids),
         )
     )
+    if window.private_only:
+        stmt = stmt.where(Listing.business_account.is_not(True))
     removed = 0
     for listing in (await session.execute(stmt)).scalars().all():
         listing.miss_count += 1

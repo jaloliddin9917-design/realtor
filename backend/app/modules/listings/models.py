@@ -55,6 +55,8 @@ class CrawlRun(IdMixin, Base):
     changed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     failed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     removed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # ads left out because they are a realtor's (owners only — app/ingestion/owners.py)
+    skipped: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     error: Mapped[str | None] = mapped_column(Text)
 
 
