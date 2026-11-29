@@ -26,6 +26,9 @@ class Property(IdMixin, TimestampMixin, Base):
     __table_args__ = (
         Index("ix_properties_search", "search_vector", postgresql_using="gin"),
         Index("ix_properties_deal_type_property_type", "deal_type", "property_type"),
+        Index(
+            "ix_properties_queued_at", "queued_at", postgresql_where=text("queued_at IS NOT NULL")
+        ),
     )
 
     status: Mapped[str] = mapped_column(
@@ -74,6 +77,10 @@ class Property(IdMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
     assignment_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # In the agents' call queue since then: realtors put a property there by hand, and a clear
+    # call result takes it out again. NULL = not in the queue.
+    queued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    queued_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     terms: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )

@@ -30,12 +30,15 @@ export function LogResultForm({ queueItemId, deal = "rent" }: { queueItemId: str
   const statusLabel = t(resultingStatus === "vacant" ? (deal === "sale" ? "call.statusOnSale" : "call.statusVacant") : outcomeKey(outcome!, deal));
 
   return (
-    <div className="flex flex-col gap-3">
+    // a container: the form sits in a narrow side column on wide screens, so the outcome grid
+    // follows the form's own width, not the window's
+    <div className="@container flex flex-col gap-3">
       <div className={section}>
         <h2 className={sectionTitle}>{t("call.result.title")}</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 @lg:grid-cols-3">
           {OUTCOMES.map((o) => (
-            <Button key={o} type="button" variant={outcome === o ? "default" : "outline"} aria-pressed={outcome === o} onClick={() => changeOutcome(o)}>
+            // long labels ("Rieltor, egasi emas") wrap inside the button instead of spilling out
+            <Button key={o} type="button" variant={outcome === o ? "default" : "outline"} aria-pressed={outcome === o} onClick={() => changeOutcome(o)} className="h-auto min-h-10 whitespace-normal py-2 leading-tight">
               {t(outcomeKey(o, deal))}
             </Button>
           ))}

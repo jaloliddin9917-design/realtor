@@ -11,7 +11,7 @@ import { router } from "@/shared/router";
 import { SiteHomePage } from ".";
 
 const card = (over: Partial<PublicCard>): PublicCard => ({
-  slug: "yakkasaroy-a1b2c3", title: "2 xonali kvartira, Yakkasaroy", cover_url: "https://cdn.example/a.jpg", photo_count: 8,
+  slug: "yakkasaroy-a1b2c3", title: "2 xonali kvartira, Yakkasaroy", cover_url: "https://cdn.example/a.jpg", cover_layout: { fit: "contain", zoom: 1, x: 50, y: 50 }, photo_count: 8,
   deal_type: "rent", property_type: "apartment", district: "yakkasaroy", rooms: 2, area_sqm: 60, floor: 5, total_floors: 6,
   land_area_sotix: null, subtypes: [], price_usd_minor: 50000, checked_at: "2026-11-27T06:20:00Z", published_at: "2026-11-27T05:00:00Z", ...over,
 });

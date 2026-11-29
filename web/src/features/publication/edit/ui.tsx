@@ -1,14 +1,18 @@
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { Check, Globe, ImageOff, Lock, Star, TriangleAlert } from "lucide-react";
+import { Check, Globe, ImageOff, Lock, Pencil, Star, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FrameButtons, PhotoEditorDialog } from "@/entities/publication";
 import { cn, formatDate, formatUsdFromMinor } from "@/shared/lib";
 import { routes } from "@/shared/router";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { PhotoFrame } from "@/shared/ui/photo-frame";
 import {
-  $busy, $contact, $description, $location, $photos, $preview, $price, $property, $publication, $realtors, $showPrice, $title,
-  contactChanged, coverChosen, descriptionChanged, locationChanged, photoToggled, priceChanged, publishClicked, saveClicked, showPriceToggled, titleChanged, unpublishClicked,
+  $busy, $contact, $description, $galleryFrame, $location, $photoLayout, $photos, $preview, $price, $property, $publication, $realtors, $showPrice, $title,
+  contactChanged, coverChosen, descriptionChanged, galleryFrameChanged, locationChanged, photoLayoutChanged, photoToggled, priceChanged, publishClicked, saveClicked,
+  showPriceToggled, titleChanged, unpublishClicked,
 } from "./model";
 
 const card = "flex flex-col gap-3.5 rounded-card border border-line bg-surface p-5";
@@ -39,8 +43,9 @@ function TextCard() {
 
 function PhotosCard() {
   const { t } = useTranslation();
-  const [pub, photos] = useUnit([$publication, $photos]);
-  const [onToggle, onCover] = useUnit([photoToggled, coverChosen]);
+  const [pub, photos, layouts, frame] = useUnit([$publication, $photos, $photoLayout, $galleryFrame]);
+  const [onToggle, onCover, onLayout, onFrame] = useUnit([photoToggled, coverChosen, photoLayoutChanged, galleryFrameChanged]);
+  const [editing, setEditing] = useState<string | null>(null);
   const available = pub?.available_photos ?? [];
   return (
     <section className={card} aria-labelledby="publish-photos">
@@ -58,7 +63,7 @@ function PhotosCard() {
               return (
                 <div key={url} className="relative">
                   <button type="button" aria-pressed={on} aria-label={t("publish.photos.toggle", { n: i + 1 })} onClick={() => onToggle(url)} className={cn("relative block aspect-[4/3] w-full overflow-hidden rounded-xl border-[3px] p-0", on ? "border-primary" : "border-line opacity-50")}>
-                    <img src={url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+                    <PhotoFrame src={url} alt="" loading="lazy" layout={on ? layouts[url] : null} className="absolute inset-0" />
                     {on && <span className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-primary text-white"><Check className="size-3.5" strokeWidth={3} aria-hidden="true" /></span>}
                   </button>
                   {cover && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-accent-foreground">{t("publish.photos.cover")}</span>}
@@ -67,12 +72,24 @@ function PhotosCard() {
                       <Star className="size-3.5" aria-hidden="true" />
                     </button>
                   )}
+                  {on && (
+                    <button type="button" onClick={() => setEditing(url)} aria-label={t("publish.photos.edit", { n: i + 1 })} className="absolute bottom-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-surface/90 text-muted-foreground hover:text-accent-foreground">
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
+      {available.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-[13px] font-semibold text-muted-foreground">{t("publish.photos.frame")}</span>
+          <FrameButtons frame={frame} onChange={onFrame} />
+        </div>
+      )}
       <p className={hint}>{t("publish.photos.hint")}</p>
+      {editing && <PhotoEditorDialog url={editing} n={available.indexOf(editing) + 1} layout={layouts[editing]} frame={frame} onFrameChange={onFrame} onApply={(layout) => onLayout({ url: editing, layout })} onClose={() => setEditing(null)} />}
     </section>
   );
 }
@@ -163,7 +180,7 @@ function PreviewCard() {
       <h2 id="publish-preview" className="m-0 text-base font-bold">{t("publish.side.preview")}</h2>
       <div className="overflow-hidden rounded-[14px] border border-line">
         <div className="relative aspect-[4/3] bg-surface-soft">
-          {preview.cover ? <img src={preview.cover} alt="" className="absolute inset-0 size-full object-cover" /> : <div className="absolute inset-0 flex items-center justify-center text-muted-foreground"><ImageOff className="size-8" aria-hidden="true" /></div>}
+          {preview.cover ? <PhotoFrame src={preview.cover} alt="" layout={preview.coverLayout} className="absolute inset-0" /> : <div className="absolute inset-0 flex items-center justify-center text-muted-foreground"><ImageOff className="size-8" aria-hidden="true" /></div>}
         </div>
         <div className="flex flex-col gap-1.5 px-4 pb-4 pt-3.5">
           {preview.price != null

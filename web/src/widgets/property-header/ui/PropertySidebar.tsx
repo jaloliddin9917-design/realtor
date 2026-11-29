@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { $meta } from "@/entities/meta";
 import { OwnerBadge, pricePerSqm, StatusPill, type PropertyDetail } from "@/entities/property";
 import { StatusButtons } from "@/features/property/set-status";
+import { QueueToggle } from "@/features/queue/enqueue";
 import { kindKey } from "@/shared/i18n";
 import { cn, formatDate, formatMoney, formatPhone, formatUsdFromMinor } from "@/shared/lib";
 import { routes } from "@/shared/router";
@@ -87,6 +88,11 @@ export function PropertySidebar({ detail, className }: { detail: PropertyDetail;
           )}
 
           <StatusButtons property={detail} />
+
+          {/* the team's call queue: realtors put a property there by hand */}
+          <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
+            <QueueToggle property={detail} className="flex-1" />
+          </div>
 
           {/* the property's public version on the agency site */}
           <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">

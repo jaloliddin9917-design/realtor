@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { $listPending, $rows } from "@/entities/property";
 import { AddManualDialog } from "@/features/listing/add-manual";
 import { $type, $view, FilterBar, FilterTitle, Pagination, ResultsControls, ResultsCount } from "@/features/property/filters";
+import { $selected, SelectionBar, selectionToggled } from "@/features/queue/enqueue";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
 import { PropertyCardList } from "@/widgets/property-card-list";
@@ -14,7 +15,7 @@ const RESULTS_ANCHOR_ID = "properties-results";
 
 export function PropertiesPage() {
   const { t } = useTranslation();
-  const [rows, pending, view, type] = useUnit([$rows, $listPending, $view, $type]);
+  const [rows, pending, view, type, selected, onToggle] = useUnit([$rows, $listPending, $view, $type, $selected, selectionToggled]);
   const emptyNote = <p className="p-6 text-center text-muted-foreground">{t("app.empty")}</p>;
   return (
     <AppLayout title={t("properties.title")} actions={<AddManualDialog />}>
@@ -59,8 +60,10 @@ export function PropertiesPage() {
               )
               : rows.length === 0
                 ? emptyNote
-                : <PropertyCardList rows={rows} showType={type === ""} />}
+                : <PropertyCardList rows={rows} showType={type === ""} selected={selected} onToggle={onToggle} />}
           {view !== "map" && <Pagination />}
+          {/* while properties are ticked: put them all in the call queue */}
+          {view !== "map" && <SelectionBar />}
         </div>
       </div>
     </AppLayout>

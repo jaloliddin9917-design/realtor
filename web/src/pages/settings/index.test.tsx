@@ -61,7 +61,7 @@ describe("SettingsPage", () => {
     expect(screen.getAllByText("faol")).toHaveLength(4);
     expect(screen.getByText("nofaol")).toBeInTheDocument();
     // the Manbalar overview (real $sources) and Bot kanallari overview (real $channels, from
-    // entities/bot — same store the Bot Monitor screen renders)
+    // entities/bot — the bot's channels store)
     expect(screen.getByText(/olx-rent/)).toBeInTheDocument();
     expect(screen.getByText(/Telegram — Sozlanmagan/)).toBeInTheDocument();
     expect(screen.getByText(/SMS — Sozlanmagan/)).toBeInTheDocument();

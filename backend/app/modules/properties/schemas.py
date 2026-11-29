@@ -58,6 +58,8 @@ class PropertyRow(BaseModel):
     price_usd_min_minor: int | None
     source_removed: bool
     needs_recheck: bool
+    # in the agents' call queue since (None = not queued)
+    queued_at: datetime | None
     first_seen_at: datetime
     last_seen_at: datetime
     listing_count: int

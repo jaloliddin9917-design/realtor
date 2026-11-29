@@ -1,23 +1,41 @@
 """The CRM side of the public site: a property's publication (draft, save, publish,
-unpublish) and the inbox of call-back requests. Any signed-in realtor may publish."""
+unpublish), listings added by hand from other sites, the list of everything on the site and the
+inbox of call-back requests. Any signed-in realtor may publish."""
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, File, Query, Response, UploadFile
 from sqlalchemy import select
 
-from app.api.deps import AdminUser, CurrentUser, SessionDep
+from app.api.deps import AdminUser, CurrentUser, SessionDep, SettingsDep
 from app.api.problems import PROBLEM_403, PROBLEM_422, problem_response
 from app.modules.identity.models import User
+from app.modules.site.manual import (
+    add_photos,
+    create_manual,
+    delete_manual,
+    manual_or_404,
+    manual_view,
+    publish_manual,
+    remove_photo,
+    remove_photo_dir,
+    save_manual,
+    site_publications,
+    unpublish_manual,
+)
 from app.modules.site.query import site_settings
 from app.modules.site.requests import count_new, list_requests, mark_called, request_out, take
 from app.modules.site.schemas import (
+    ManualPublicationIn,
+    ManualPublicationOut,
     PublicationIn,
     PublicationOut,
+    PublicationStatus,
     RealtorOut,
     RequestCountOut,
+    SitePublicationRow,
     SiteRequestOut,
     SiteSettingsIn,
     SiteSettingsOut,
@@ -35,6 +53,9 @@ router = APIRouter(tags=["site"])
 
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: problem_response("property (or its publication) not found")
+}
+MANUAL_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: problem_response("manual listing not found")
 }
 
 
@@ -171,3 +192,138 @@ async def list_realtors(session: SessionDep, _: CurrentUser) -> list[RealtorOut]
     """Active users, for the editor's "who do visitors call" choice (names only)."""
     rows = await session.execute(select(User.id, User.name).where(User.active).order_by(User.name))
     return [RealtorOut(id=uid, name=name) for uid, name in rows]
+
+
+# --- everything on the site, and listings added by hand ------------------------------------
+
+
+@router.get("/site/publications", response_model=list[SitePublicationRow], responses=PROBLEM_422)
+async def list_site_publications(
+    session: SessionDep, user: CurrentUser, status: PublicationStatus | None = None
+) -> list[SitePublicationRow]:
+    """Every listing on (or meant for) the site, newest change first: the ones published from
+    a property and the ones added by hand."""
+    return await site_publications(session, status)
+
+
+@router.post("/site/manual", response_model=ManualPublicationOut, status_code=201)
+async def create_manual_endpoint(session: SessionDep, user: CurrentUser) -> ManualPublicationOut:
+    """An empty draft for a listing found on another site; the realtor fills it in."""
+    pub = await create_manual(session, user)
+    await session.commit()
+    return await manual_view(session, pub)
+
+
+@router.get(
+    "/site/manual/{publication_id}",
+    response_model=ManualPublicationOut,
+    responses={**MANUAL_NOT_FOUND, **PROBLEM_422},
+)
+async def get_manual(
+    publication_id: uuid.UUID, session: SessionDep, user: CurrentUser
+) -> ManualPublicationOut:
+    return await manual_view(session, await manual_or_404(session, publication_id))
+
+
+@router.put(
+    "/site/manual/{publication_id}",
+    response_model=ManualPublicationOut,
+    responses={**MANUAL_NOT_FOUND, **PROBLEM_422},
+)
+async def save_manual_endpoint(
+    publication_id: uuid.UUID, body: ManualPublicationIn, session: SessionDep, user: CurrentUser
+) -> ManualPublicationOut:
+    """Save the listing. A published one shows the change at once."""
+    pub = await manual_or_404(session, publication_id)
+    await save_manual(session, pub, body)
+    await session.commit()
+    return await manual_view(session, pub)
+
+
+@router.post(
+    "/site/manual/{publication_id}/publish",
+    response_model=ManualPublicationOut,
+    responses={**MANUAL_NOT_FOUND, **PROBLEM_422},
+)
+async def publish_manual_endpoint(
+    publication_id: uuid.UUID, body: ManualPublicationIn, session: SessionDep, user: CurrentUser
+) -> ManualPublicationOut:
+    """Save and publish. 422 `publication.title_required` / `publication.photos_required` /
+    `publication.contact_required` when the listing is not ready."""
+    pub = await manual_or_404(session, publication_id)
+    await publish_manual(session, pub, body, datetime.now(UTC))
+    await session.commit()
+    return await manual_view(session, pub)
+
+
+@router.post(
+    "/site/manual/{publication_id}/unpublish",
+    response_model=ManualPublicationOut,
+    responses={**MANUAL_NOT_FOUND, **PROBLEM_422},
+)
+async def unpublish_manual_endpoint(
+    publication_id: uuid.UUID, session: SessionDep, user: CurrentUser
+) -> ManualPublicationOut:
+    """Take the listing off the site (it keeps its link for a later publish)."""
+    pub = await manual_or_404(session, publication_id)
+    await unpublish_manual(session, pub)
+    await session.commit()
+    return await manual_view(session, pub)
+
+
+@router.delete(
+    "/site/manual/{publication_id}",
+    status_code=204,
+    response_class=Response,
+    responses={**MANUAL_NOT_FOUND, **PROBLEM_422},
+)
+async def delete_manual_endpoint(
+    publication_id: uuid.UUID, session: SessionDep, settings: SettingsDep, user: CurrentUser
+) -> Response:
+    """Delete the listing and its photos; requests about it stay, without the listing."""
+    pub = await manual_or_404(session, publication_id)
+    await delete_manual(session, pub)
+    await session.commit()
+    await remove_photo_dir(settings.photo_dir, publication_id)
+    return Response(status_code=204)
+
+
+@router.post(
+    "/site/manual/{publication_id}/photos",
+    response_model=ManualPublicationOut,
+    responses={**MANUAL_NOT_FOUND, **PROBLEM_422},
+)
+async def upload_manual_photos(
+    publication_id: uuid.UUID,
+    photos: Annotated[list[UploadFile], File()],
+    session: SessionDep,
+    settings: SettingsDep,
+    user: CurrentUser,
+) -> ManualPublicationOut:
+    """Add photos to the listing (stored as JPEGs on this server). 422 `photo.invalid`,
+    `photo.too_large` (over 15 MB) or `photo.too_many` (over 30 per listing)."""
+    pub = await manual_or_404(session, publication_id)
+    uploads = [(f.filename or "photo", await f.read()) for f in photos]
+    await add_photos(session, pub, uploads, settings.photo_dir)
+    await session.commit()
+    return await manual_view(session, pub)
+
+
+@router.delete(
+    "/site/manual/{publication_id}/photos",
+    response_model=ManualPublicationOut,
+    responses={**MANUAL_NOT_FOUND, **PROBLEM_422},
+)
+async def delete_manual_photo(
+    publication_id: uuid.UUID,
+    session: SessionDep,
+    settings: SettingsDep,
+    user: CurrentUser,
+    url: Annotated[str, Query(max_length=500)],
+) -> ManualPublicationOut:
+    """Remove an uploaded photo from the listing (and from the site, if it was shown)."""
+    pub = await manual_or_404(session, publication_id)
+    key = await remove_photo(session, pub, url)
+    await session.commit()
+    (settings.photo_dir / key).unlink(missing_ok=True)
+    return await manual_view(session, pub)

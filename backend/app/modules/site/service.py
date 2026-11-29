@@ -5,6 +5,7 @@ import secrets
 import string
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +19,13 @@ from app.modules.site.contacts import normalize_telegram
 from app.modules.site.models import Publication, SiteRequest, SiteSettings
 from app.modules.site.query import site_settings
 from app.modules.site.requests import normalize_uz_phone
-from app.modules.site.schemas import HiddenReason, PublicationIn, PublicationOut, SiteSettingsIn
+from app.modules.site.schemas import (
+    HiddenReason,
+    PhotoLayout,
+    PublicationIn,
+    PublicationOut,
+    SiteSettingsIn,
+)
 
 SLUG_CHARS = string.ascii_lowercase + string.digits
 # An Uzbek phone number in any common spelling (+998 90 123 45 67, 90-123-45-67, 901234567).
@@ -96,6 +103,8 @@ async def publication_view(session: AsyncSession, prop: Property, user: User) ->
             property_price_usd_minor=prop.price_usd_min_minor,
             contact_user_id=user.id,
             location_mode="area" if prop.latitude is not None else "district",
+            photo_layout={},
+            gallery_frame="3:2",
             published_at=None,
             visible=False,
             hidden_reason=None,
@@ -118,6 +127,8 @@ async def publication_view(session: AsyncSession, prop: Property, user: User) ->
         property_price_usd_minor=prop.price_usd_min_minor,
         contact_user_id=pub.contact_user_id,
         location_mode=pub.location_mode,  # type: ignore[arg-type]
+        photo_layout={url: PhotoLayout(**layout) for url, layout in pub.photo_layout.items()},
+        gallery_frame=pub.gallery_frame,  # type: ignore[arg-type]  # checked by a constraint
         published_at=pub.published_at,
         visible=is_visible(pub, prop),
         hidden_reason=hidden_reason(prop) if pub.status == "published" else None,
@@ -140,17 +151,17 @@ async def save_publication(
     unknown = [url for url in body.photo_urls if url not in photos]
     if unknown:
         raise ApiError(422, "publication.unknown_photo", "photos must be the property's own")
-    if body.contact_user_id is not None:
-        contact = await session.get(User, body.contact_user_id)
-        if contact is None or not contact.active:
-            raise ApiError(422, "publication.unknown_contact", "the contact must be an active user")
+    await check_contact(session, body.contact_user_id)
     pub = await publication_of(session, prop)
     if pub is None:
         pub = Publication(property_id=prop.id, created_by=user.id, title=body.title)
         session.add(pub)
     pub.title = body.title.strip()
     pub.description = body.description.strip()
-    pub.photo_urls = list(dict.fromkeys(body.photo_urls))
+    chosen = list(dict.fromkeys(body.photo_urls))
+    pub.photo_urls = chosen
+    pub.photo_layout = kept_layouts(chosen, body.photo_layout)
+    pub.gallery_frame = body.gallery_frame
     pub.show_price = body.show_price
     pub.price_usd_minor = body.price_usd_minor
     pub.contact_user_id = body.contact_user_id
@@ -159,8 +170,26 @@ async def save_publication(
     return pub
 
 
-async def _unique_slug(session: AsyncSession, prop: Property) -> str:
-    base = (prop.district or "toshkent").replace("_", "-")
+def kept_layouts(chosen: list[str], layouts: dict[str, PhotoLayout]) -> dict[str, Any]:
+    """The layouts worth storing: only the chosen photos keep one, and a layout left as the
+    default (shown whole) is not stored at all."""
+    return {
+        url: layout.model_dump()
+        for url, layout in layouts.items()
+        if url in chosen and layout != PhotoLayout()
+    }
+
+
+async def check_contact(session: AsyncSession, contact_user_id: uuid.UUID | None) -> None:
+    """422 unless the listing's contact (when given) is an active user."""
+    if contact_user_id is not None:
+        contact = await session.get(User, contact_user_id)
+        if contact is None or not contact.active:
+            raise ApiError(422, "publication.unknown_contact", "the contact must be an active user")
+
+
+async def unique_slug(session: AsyncSession, district: str | None) -> str:
+    base = (district or "toshkent").replace("_", "-")
     while True:
         slug = f"{base}-{''.join(secrets.choice(SLUG_CHARS) for _ in range(6))}"
         taken = await session.scalar(select(Publication.id).where(Publication.slug == slug))
@@ -179,7 +208,7 @@ async def publish(
         raise ApiError(422, "publication.contact_required", "pick the realtor visitors call")
     pub = await save_publication(session, prop, body, user)
     if pub.slug is None:
-        pub.slug = await _unique_slug(session, prop)
+        pub.slug = await unique_slug(session, prop.district)
     if pub.status != "published":
         pub.status = "published"
         pub.published_at = now

@@ -13,6 +13,20 @@ from app.modules.listings.schemas import DealType, PropertyType
 PublicationStatus = Literal["draft", "published", "unpublished"]
 LocationMode = Literal["area", "district"]
 HiddenReason = Literal["inactive", "removed"]
+PhotoFit = Literal["contain", "cover"]
+PublicationKind = Literal["property", "manual"]
+GalleryFrame = Literal["4:3", "3:2", "16:9", "1:1"]
+
+
+class PhotoLayout(BaseModel):
+    """How one photo sits in its frame on the site. `contain` (the default) shows the whole
+    photo and ignores the rest; `cover` fills the frame, scaled by `zoom` around the point
+    (`x`, `y`), in percent of the photo's width and height."""
+
+    fit: PhotoFit = "contain"
+    zoom: float = Field(default=1.0, ge=1.0, le=3.0)
+    x: float = Field(default=50.0, ge=0.0, le=100.0)
+    y: float = Field(default=50.0, ge=0.0, le=100.0)
 
 
 class PublicationIn(BaseModel):
@@ -26,6 +40,9 @@ class PublicationIn(BaseModel):
     price_usd_minor: int | None = Field(default=None, ge=0)
     contact_user_id: uuid.UUID | None = None
     location_mode: LocationMode = "area"
+    # keyed by photo URL; only the chosen photos count, and a photo without one is shown whole
+    photo_layout: dict[str, PhotoLayout] = Field(default_factory=dict)
+    gallery_frame: GalleryFrame = "3:2"
 
 
 class RealtorOut(BaseModel):
@@ -53,11 +70,98 @@ class PublicationOut(BaseModel):
     property_price_usd_minor: int | None
     contact_user_id: uuid.UUID | None
     location_mode: LocationMode
+    photo_layout: dict[str, PhotoLayout]
+    gallery_frame: GalleryFrame
     published_at: datetime | None
     # published AND the property is neither marked taken/sold nor removed from its source
     visible: bool
     hidden_reason: HiddenReason | None
     request_count: int
+
+
+class ManualPublicationIn(BaseModel):
+    """A listing a realtor found on another site and puts on ours by hand: everything the
+    public page shows is typed here. `title` may stay empty in a draft (publishing needs it);
+    `source_note` (where it was found) and `owner_contact` (whom to call) stay in the CRM."""
+
+    title: str = Field(default="", max_length=160)
+    description: str = Field(default="", max_length=5000)
+    deal_type: DealType = "rent"
+    property_type: PropertyType = "apartment"
+    subtypes: list[str] = Field(default_factory=list, max_length=4)
+    district: str | None = Field(default=None, max_length=32)
+    rooms: int | None = Field(default=None, ge=0, le=50)
+    area_sqm: float | None = Field(default=None, gt=0, le=100000)
+    floor: int | None = Field(default=None, ge=-3, le=150)
+    total_floors: int | None = Field(default=None, ge=1, le=150)
+    land_area_sotix: float | None = Field(default=None, gt=0, le=100000)
+    photo_urls: list[str] = Field(default_factory=list, max_length=40)
+    photo_layout: dict[str, PhotoLayout] = Field(default_factory=dict)
+    gallery_frame: GalleryFrame = "3:2"
+    show_price: bool = True
+    price_usd_minor: int | None = Field(default=None, ge=0)
+    contact_user_id: uuid.UUID | None = None
+    source_note: str = Field(default="", max_length=500)
+    owner_contact: str = Field(default="", max_length=64)
+
+
+class ManualPublicationOut(BaseModel):
+    """The manual listing's editor state. `available_photos` are the photos uploaded for it."""
+
+    id: uuid.UUID
+    status: PublicationStatus
+    slug: str | None
+    title: str
+    description: str
+    deal_type: DealType
+    property_type: PropertyType
+    subtypes: list[str]
+    district: str | None
+    rooms: int | None
+    area_sqm: float | None
+    floor: int | None
+    total_floors: int | None
+    land_area_sotix: float | None
+    photo_urls: list[str]
+    available_photos: list[str]
+    photo_layout: dict[str, PhotoLayout]
+    gallery_frame: GalleryFrame
+    show_price: bool
+    price_usd_minor: int | None
+    contact_user_id: uuid.UUID | None
+    source_note: str
+    owner_contact: str
+    published_at: datetime | None
+    # a manual listing is on the site exactly while it is published
+    visible: bool
+    request_count: int
+    created_at: datetime
+    created_by_name: str | None
+
+
+class SitePublicationRow(BaseModel):
+    """One listing in the CRM's list of everything on the site: published from a property or
+    added by hand. `price_usd_minor` is the real price even when the site hides it."""
+
+    id: uuid.UUID
+    kind: PublicationKind
+    property_id: uuid.UUID | None
+    status: PublicationStatus
+    slug: str | None
+    title: str
+    cover_url: str | None
+    cover_layout: PhotoLayout
+    deal_type: DealType
+    property_type: PropertyType
+    district: str | None
+    price_usd_minor: int | None
+    show_price: bool
+    visible: bool
+    hidden_reason: HiddenReason | None
+    request_count: int
+    contact_name: str | None
+    updated_at: datetime
+    published_at: datetime | None
 
 
 # --- the public site (no login) -------------------------------------------------------------
@@ -90,6 +194,8 @@ class PublicCard(BaseModel):
     slug: str
     title: str
     cover_url: str | None
+    # how the cover sits in the card's 4:3 frame (whole, unless the realtor framed it)
+    cover_layout: PhotoLayout
     photo_count: int
     deal_type: DealType
     property_type: PropertyType
@@ -135,6 +241,8 @@ class PublicListing(PublicCard):
 
     description: str
     photo_urls: list[str]
+    photo_layout: dict[str, PhotoLayout]
+    gallery_frame: GalleryFrame
     building_type: str | None
     renovation: str | None
     is_furnished: bool | None
@@ -168,9 +276,11 @@ class RequestAccepted(BaseModel):
 
 class RequestListingOut(BaseModel):
     """The listing a request is about, as the CRM shows it (the real price, even if hidden on
-    the site)."""
+    the site). A manual listing has no property: the CRM opens it by `publication_id`."""
 
-    property_id: uuid.UUID
+    publication_id: uuid.UUID
+    kind: PublicationKind
+    property_id: uuid.UUID | None
     slug: str | None
     title: str
     cover_url: str | None

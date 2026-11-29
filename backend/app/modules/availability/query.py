@@ -1,10 +1,12 @@
-"""Read side of the agent queue: which properties are due, and how each renders.
+"""Read side of the agent queue: which properties are in it, and how each renders.
 
-`due_at` per property is the earliest of an explicit `next_check_at`, a recheck after the
-last check, or the first-of-a-new-listing grace period — computed in SQL so membership and
-ordering happen in one indexed pass. Everything a `QueueItemOut` needs beyond the property
-row (latest check, listings, owner contact, agent names) is gathered in a handful of
-`IN (...)` queries and assembled in Python, mirroring `properties.query`.
+The queue holds exactly the properties realtors put there by hand (`queued_at`), minus the ones
+gone from their source; a clear call result takes a property out (see `service.log_check`).
+They come in order of their call-back time, else of when they were queued, the user's own
+claims first — computed in SQL so membership and ordering happen in one indexed pass.
+Everything a `QueueItemOut` needs beyond the property row (latest check, listings, owner
+contact, agent names) is gathered in a handful of `IN (...)` queries and assembled in Python,
+mirroring `properties.query`.
 """
 
 import uuid
@@ -12,7 +14,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any, cast
 
-from sqlalchemy import ColumnElement, Select, Subquery, and_, case, false, func, not_, or_, select
+from sqlalchemy import ColumnElement, Select, Subquery, and_, case, false, func, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, selectinload
 
@@ -34,6 +36,7 @@ from app.modules.identity.models import User
 from app.modules.listings.models import Listing, ListingContact, RawListing
 from app.modules.listings.schemas import DealType, PropertyType
 from app.modules.properties.models import Property
+from app.modules.properties.query import first_photo
 
 NEW_LISTING_CHECK_DAYS = 2
 RECHECK_DAYS = 3
@@ -113,18 +116,19 @@ def _is_retry_card(now: datetime, latest: Subquery) -> ColumnElement[bool]:
     )
 
 
+def in_queue() -> ColumnElement[bool]:
+    """A queue member: put there by a realtor and still on its source."""
+    return and_(Property.queued_at.is_not(None), Property.source_removed.is_(False))
+
+
 def _members(
     stmt: Select[Any],
     now: datetime,
     deal: DealType | None,
     property_type: PropertyType | None,
 ) -> Select[Any]:
-    """Every queue member — not source-removed, and either actively assigned or due — of the
-    requested segment."""
-    stmt = stmt.where(
-        Property.source_removed.is_(False),
-        or_(_is_assigned(now), due_at_expr() <= now),
-    )
+    """Every queue member of the requested segment."""
+    stmt = stmt.where(in_queue())
     if deal is not None:
         stmt = stmt.where(Property.deal_type == deal)
     if property_type is not None:
@@ -140,8 +144,8 @@ def select_queue(
     deal: DealType | None = None,
     property_type: PropertyType | None = None,
 ) -> Select[Any]:
-    """The members of one tab and segment: `mine`'s own claims first, then by `due_at`."""
-    due = due_at_expr()
+    """The members of one tab and segment: `mine`'s own claims first, then by call-back time,
+    else by when they were queued."""
     latest = _latest_outcome()
     retry = _is_retry_card(now, latest)
     stmt = (
@@ -154,8 +158,9 @@ def select_queue(
     elif scope == "today":
         stmt = stmt.where(not_(retry))
     my_claim = and_(_is_assigned(now), Property.assigned_agent_id == mine)
+    turn = func.coalesce(Property.next_check_at, Property.queued_at)
     return _members(stmt, now, deal, property_type).order_by(
-        case((my_claim, 0), else_=1), due.asc(), Property.id
+        case((my_claim, 0), else_=1), turn.asc(), Property.id
     )
 
 
@@ -247,6 +252,22 @@ def _primary_source(listings: list[Listing]) -> QueueSource:
     return cast(QueueSource, recent.raw.source.kind)
 
 
+def _ad_url(listings: list[Listing], best: Listing | None) -> str | None:
+    """The ad at its source — a live one first, the best listing first among equals — where an
+    agent sees the owner's number when we have none (OLX hides most from the crawler)."""
+    with_url = sorted(
+        (listing for listing in listings if listing.raw.url),
+        key=lambda listing: (listing.source_removed, listing is not best),
+    )
+    return with_url[0].raw.url if with_url else None
+
+
+async def _first_photos(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """Each property's first photo URL (the list's own pick), for those that have one."""
+    rows = await session.execute(select(Property.id, first_photo()).where(Property.id.in_(ids)))
+    return {pid: url for pid, url in rows.all() if url is not None}
+
+
 def _sub_area(address_text: str | None, district: str | None) -> str:
     """Best-effort micro-district: the piece of the address after the district name."""
     if not address_text:
@@ -326,6 +347,7 @@ async def assemble_items(
     listing_phones = await _listing_phones(
         session, [listing.id for listings in listings_map.values() for listing in listings]
     )
+    photos = await _first_photos(session, ids)
 
     owner_ids = {p.probable_owner_contact_id for p in props if p.probable_owner_contact_id}
     owners: dict[uuid.UUID, Contact] = {}
@@ -399,6 +421,8 @@ async def assemble_items(
                 land_area_sotix=prop.land_area_sotix,
                 subtypes=list(prop.subtypes),
                 market=prop.market,
+                photo_url=photos.get(prop.id),
+                source_url=_ad_url(listings, best),
             )
         )
     return items

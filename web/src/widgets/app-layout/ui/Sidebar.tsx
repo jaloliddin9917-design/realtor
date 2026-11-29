@@ -1,6 +1,6 @@
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { Building2, Copy, Inbox, LayoutDashboard, ListChecks, LogOut, MessageSquare, Settings2, Sliders } from "lucide-react";
+import { Building2, Globe, Inbox, LayoutDashboard, ListChecks, LogOut, Settings2, Sliders } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $isAdmin, $user, logout } from "@/entities/session";
 import { $newRequests } from "@/entities/site-request";
@@ -11,9 +11,10 @@ import { APP_NAME } from "@/shared/config";
 export function Sidebar({ className }: { className?: string }) {
   const { t } = useTranslation();
   const [user, isAdmin, doLogout, newRequests] = useUnit([$user, $isAdmin, logout, $newRequests]);
-  const [dashboardOpen, queueOpen, requestsOpen, propertiesOpen, duplicatesOpen, botOpen, sourcesOpen, settingsOpen] = useUnit([
+  const [dashboardOpen, queueOpen, requestsOpen, propertiesOpen, sourcesOpen, settingsOpen, siteListingsOpen, manualOpen] = useUnit([
     routes.dashboard.$isOpened, routes.queue.$isOpened, routes.requests.$isOpened, routes.properties.$isOpened,
-    routes.duplicates.$isOpened, routes.botMonitor.$isOpened, routes.adminSources.$isOpened, routes.settings.$isOpened,
+    routes.adminSources.$isOpened, routes.settings.$isOpened,
+    routes.siteListings.$isOpened, routes.manualListing.$isOpened,
   ]);
   const item = "flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-sidebar-ink hover:bg-white/10";
   return (
@@ -28,9 +29,8 @@ export function Sidebar({ className }: { className?: string }) {
         <Inbox className="size-5" />{t("nav.requests")}
         {newRequests > 0 && <span className="num ml-auto min-w-6 rounded-full bg-accent px-1.5 text-center text-xs font-bold text-accent-foreground">{newRequests}</span>}
       </Link>
+      <Link to={routes.siteListings} className={cn(item, (siteListingsOpen || manualOpen) && "bg-white/10 text-white")}><Globe className="size-5" />{t("nav.siteListings")}</Link>
       <Link to={routes.properties} className={cn(item, propertiesOpen && "bg-white/10 text-white")}><Building2 className="size-5" />{t("nav.properties")}</Link>
-      <Link to={routes.duplicates} className={cn(item, duplicatesOpen && "bg-white/10 text-white")}><Copy className="size-5" />{t("nav.duplicates")}</Link>
-      <Link to={routes.botMonitor} className={cn(item, botOpen && "bg-white/10 text-white")}><MessageSquare className="size-5" />{t("nav.bot")}</Link>
       {isAdmin && <Link to={routes.adminSources} className={cn(item, sourcesOpen && "bg-white/10 text-white")}><Sliders className="size-5" />{t("nav.sources")}</Link>}
       {isAdmin && <Link to={routes.settings} className={cn(item, settingsOpen && "bg-white/10 text-white")}><Settings2 className="size-5" />{t("nav.settings")}</Link>}
       <div className="flex-1" />

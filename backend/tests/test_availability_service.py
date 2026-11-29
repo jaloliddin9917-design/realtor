@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.problems import ApiError
+from app.core.settings import PHOTO_URL_PREFIX
 from app.ingestion.parse import parse_text
 from app.modules.availability.models import PropertyCheck
 from app.modules.availability.query import (
@@ -24,11 +25,18 @@ from app.modules.availability.schemas import (
     NextCheckIn,
     QueueCountsOut,
 )
-from app.modules.availability.service import build_queue, log_check, release, take
+from app.modules.availability.service import (
+    build_queue,
+    dequeue,
+    enqueue,
+    log_check,
+    release,
+    take,
+)
 from app.modules.contacts.models import Contact
 from app.modules.identity.models import User
 from app.modules.identity.service import create_user
-from app.modules.listings.models import Source
+from app.modules.listings.models import ListingPhoto, Source
 from app.modules.listings.service import persist_parsed, upsert_raw
 from app.modules.properties.models import Property, PropertyStatusEvent
 
@@ -59,8 +67,11 @@ async def make_property(
     owner: Contact | None = None,
     rooms: int | None = 2,
     price_usd_min_minor: int | None = 45000,
+    # realtors fill the queue by hand: a test property is in it unless told otherwise
+    queued_at: datetime | None = NOW - timedelta(hours=1),
 ) -> Property:
     prop = Property(
+        queued_at=queued_at,
         status=status,
         first_seen_at=first_seen,
         last_seen_at=last_seen,
@@ -192,40 +203,91 @@ async def test_migration_created_property_checks_and_property_columns(db: AsyncS
 # --- build_queue: membership & ordering --------------------------------------------------
 
 
-async def test_membership_and_ordering(db: AsyncSession) -> None:
+async def test_membership_is_by_hand_in_turn_order(db: AsyncSession) -> None:
     agent = await make_agent(db, "Aziz")
-    # due 3 days ago (never checked, seen 5 days ago -> +2d grace)
-    p_old = await make_property(db, first_seen=NOW - timedelta(days=5))
-    # due 2 days ago (checked 5 days ago -> +3d recheck)
-    p_checked = await make_property(db, last_checked_at=NOW - timedelta(days=5))
-    # fresh: seen yesterday -> due tomorrow, not a member
-    p_fresh = await make_property(db, first_seen=NOW - timedelta(days=1))
-    # explicitly scheduled far out -> not a member
-    p_future = await make_property(db, next_check_at=NOW + timedelta(days=10))
-    # due but removed at source -> not a member
-    p_removed = await make_property(db, first_seen=NOW - timedelta(days=5), source_removed=True)
+    # queued first comes first; a call-back time is the turn of a property that has one
+    p_first = await make_property(db, queued_at=NOW - timedelta(days=2))
+    p_second = await make_property(db, queued_at=NOW - timedelta(days=1))
+    p_call_back = await make_property(
+        db, queued_at=NOW - timedelta(days=3), next_check_at=NOW + timedelta(hours=5)
+    )
+    # never queued -> not a member, however old the listing or its last check
+    p_never = await make_property(
+        db,
+        queued_at=None,
+        first_seen=NOW - timedelta(days=30),
+        last_checked_at=NOW - timedelta(days=9),
+    )
+    # queued but gone from its source -> not a member
+    p_removed = await make_property(db, queued_at=NOW - timedelta(days=2), source_removed=True)
 
     items = await build_queue(db, agent, "all", NOW)
     ids = [i.property_id for i in items]
-    assert p_fresh.id not in ids and p_future.id not in ids and p_removed.id not in ids
-    # ordered by due_at ascending: p_old (due -3d) before p_checked (due -2d)
-    assert [i.property_id for i in items if i.property_id in {p_old.id, p_checked.id}] == [
-        p_old.id,
-        p_checked.id,
+    assert p_never.id not in ids and p_removed.id not in ids
+    assert [pid for pid in ids if pid in {p_first.id, p_second.id, p_call_back.id}] == [
+        p_first.id,
+        p_second.id,
+        p_call_back.id,
     ]
 
 
-async def test_assigned_but_not_due_is_a_member(db: AsyncSession) -> None:
+async def test_a_claim_alone_does_not_put_a_property_in_the_queue(db: AsyncSession) -> None:
     a = await make_agent(db, "Aziz")
-    # not due (fresh) but actively assigned -> still a member
     p = await make_property(
-        db,
-        first_seen=NOW,
-        assigned_agent_id=a.id,
-        assignment_expires_at=NOW + timedelta(hours=2),
+        db, queued_at=None, assigned_agent_id=a.id, assignment_expires_at=NOW + timedelta(hours=2)
     )
     items = await build_queue(db, a, "all", NOW)
-    assert by_id(items, p.id) is not None
+    assert by_id(items, p.id) is None
+
+
+async def test_enqueue_adds_once_and_skips_what_cannot_be_called(db: AsyncSession) -> None:
+    a = await make_agent(db, "Aziz")
+    fresh = await make_property(db, queued_at=None)
+    queued = await make_property(db, queued_at=NOW - timedelta(days=1))
+    gone = await make_property(db, queued_at=None, source_removed=True)
+    added = await enqueue(db, [fresh.id, queued.id, gone.id, uuid.uuid4()], a, NOW)
+    assert added == [fresh.id]
+    for p in (fresh, queued, gone):
+        await db.refresh(p)
+    assert fresh.queued_at == NOW and fresh.queued_by == a.id
+    assert queued.queued_at == NOW - timedelta(days=1)  # keeps its place in the queue
+    assert gone.queued_at is None
+
+
+async def test_dequeue_takes_it_out_and_drops_the_claim(db: AsyncSession) -> None:
+    a = await make_agent(db, "Aziz")
+    p = await make_property(
+        db, assigned_agent_id=a.id, assignment_expires_at=NOW + timedelta(hours=2)
+    )
+    await dequeue(db, p.id)
+    await db.refresh(p)
+    assert p.queued_at is None and p.queued_by is None and p.assigned_agent_id is None
+    assert by_id(await build_queue(db, a, "all", NOW), p.id) is None
+    with pytest.raises(ApiError):
+        await dequeue(db, uuid.uuid4())
+
+
+@pytest.mark.parametrize(
+    ("outcome", "stays"),
+    [
+        ("still_available", False),
+        ("taken", False),
+        ("wrong_number", False),
+        ("realtor_not_owner", False),
+        ("do_not_contact", False),
+        ("no_answer", True),
+        ("call_back", True),
+    ],
+)
+async def test_a_clear_call_result_ends_the_turn_in_the_queue(
+    db: AsyncSession, outcome: str, stays: bool
+) -> None:
+    a = await make_agent(db, "Aziz")
+    p = await make_property(db)
+    await log_check(db, p.id, a, _body(outcome), NOW)
+    await db.refresh(p)
+    assert (p.queued_at is not None) == stays
+    assert (by_id(await build_queue(db, a, "all", NOW), p.id) is not None) == stays
 
 
 # --- build_queue: per-user state ---------------------------------------------------------
@@ -342,6 +404,40 @@ async def test_an_owner_that_is_not_a_phone_and_no_listing_phone_leave_no_number
     p = await make_property(db, first_seen=NOW - timedelta(days=5), owner=olx_account)
     item = by_id(await build_queue(db, a, "all", NOW), p.id)
     assert item.owner.phone == ""
+
+
+async def test_a_card_carries_the_first_photo_and_the_ad_to_open(db: AsyncSession) -> None:
+    # OLX hides most numbers from the crawler, so a card links the ad itself (a live one first),
+    # where the agent sees the number — and shows the property's first photo
+    a = await make_agent(db, "Aziz")
+    p = await make_property(db, first_seen=NOW - timedelta(days=5))
+    src = Source(kind="telegram", name="@t", config={})
+    db.add(src)
+    await db.flush()
+    ads = []
+    for ext in ("old", "new"):
+        raw, _ = await upsert_raw(db, src.id, ext, f"https://t.me/c/1/{ext}", {"text": ext}, NOW)
+        listing = await persist_parsed(
+            db,
+            raw,
+            parse_text("Chilonzor 2-xonali 450$"),
+            posted_at=NOW,
+            now=NOW,
+            usd_rate=None,
+            contacts=[],
+        )
+        listing.property_id = p.id
+        ads.append(listing)
+    ads[0].source_removed = True  # the old ad is gone from its source
+    db.add(ListingPhoto(listing_id=ads[1].id, position=0, storage_key="q/0.jpg"))
+    bare = await make_property(db, first_seen=NOW - timedelta(days=5))
+    await db.flush()
+
+    item = by_id(await build_queue(db, a, "all", NOW), p.id)
+    assert item.source_url == "https://t.me/c/1/new"
+    assert item.photo_url == f"{PHOTO_URL_PREFIX}/q/0.jpg"
+    nothing = by_id(await build_queue(db, a, "all", NOW), bare.id)
+    assert nothing.photo_url is None and nothing.source_url is None
 
 
 async def test_agent_owner_carries_home_count(db: AsyncSession) -> None:
@@ -590,6 +686,8 @@ async def test_queue_items_carry_the_segment_and_speak_of_a_sale(db: AsyncSessio
         _body("still_available", next_check=NextCheckIn(choice="date", date=NOW)),
         NOW,
     )
+    # a clear answer took it out of the queue; put back, the card tells the sale's story
+    await enqueue(db, [p.id], a, NOW)
     item = by_id(await build_queue(db, a, "all", NOW), p.id)
     assert item is not None
     assert (item.property_type, item.deal_type, item.subtypes) == ("house", "sale", ["house"])
@@ -605,6 +703,7 @@ async def test_a_sale_taken_reads_sold(db: AsyncSession) -> None:
     await log_check(
         db, p.id, a, _body("taken", next_check=NextCheckIn(choice="date", date=NOW)), NOW
     )
+    await enqueue(db, [p.id], a, NOW)  # back in the queue after the clear answer
     item = by_id(await build_queue(db, a, "all", NOW), p.id)
     assert item is not None
     assert item.last_activity.text == "Aziz — sotilgan"
@@ -633,7 +732,7 @@ async def test_my_claims_come_first_then_the_longest_due(db: AsyncSession) -> No
 
 async def test_a_page_is_limited_and_the_counts_follow_the_segment(db: AsyncSession) -> None:
     a = await make_agent(db, "Aziz")
-    flats = [await make_property(db, first_seen=NOW - timedelta(days=5 + n)) for n in range(3)]
+    flats = [await make_property(db, queued_at=NOW - timedelta(days=5 + n)) for n in range(3)]
     house = await make_property(db, first_seen=NOW - timedelta(days=5))
     house.property_type, house.deal_type = "house", "sale"
     retry_p = await make_property(
@@ -644,7 +743,7 @@ async def test_a_page_is_limited_and_the_counts_follow_the_segment(db: AsyncSess
 
     first = await build_queue(db, a, "today", NOW, limit=2)
     second = await build_queue(db, a, "today", NOW, limit=2, offset=2)
-    assert [i.property_id for i in first] == [flats[2].id, flats[1].id]  # longest due first
+    assert [i.property_id for i in first] == [flats[2].id, flats[1].id]  # queued longest first
     assert {i.property_id for i in second} == {flats[0].id, house.id}
 
     assert await queue_counts(db, NOW) == QueueCountsOut(today=4, retry=1, all=5)

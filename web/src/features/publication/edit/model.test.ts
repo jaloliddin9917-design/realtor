@@ -3,15 +3,15 @@ import type { PropertyDetail } from "@/entities/property";
 import type { Publication, PublicationInput } from "@/entities/publication";
 import { i18nReady } from "@/shared/i18n";
 import {
-  $body, $photos, $preview, $price, $publication, $title, coverChosen, editorOpened, fetchPropertyFx, fetchPublicationFx, fetchRealtorsFx,
-  photoToggled, priceChanged, publishClicked, publishFx, showPriceToggled,
+  $body, $galleryFrame, $photoLayout, $photos, $preview, $price, $publication, $title, coverChosen, editorOpened, fetchPropertyFx, fetchPublicationFx,
+  fetchRealtorsFx, galleryFrameChanged, photoLayoutChanged, photoToggled, priceChanged, publishClicked, publishFx, showPriceToggled,
 } from "./model";
 
 const PHOTOS = ["https://cdn.example/0.jpg", "https://cdn.example/1.jpg", "https://cdn.example/2.jpg"];
 export const DRAFT: Publication = {
   property_id: "p1", saved: false, status: "draft", slug: null, title: "", description: "Yorug' kvartira", photo_urls: PHOTOS, available_photos: PHOTOS,
   show_price: true, price_usd_minor: null, property_price_usd_minor: 50000, contact_user_id: "u1", location_mode: "area", published_at: null,
-  visible: false, hidden_reason: null, request_count: 0,
+  visible: false, hidden_reason: null, request_count: 0, photo_layout: {}, gallery_frame: "3:2",
 };
 export const PROPERTY = {
   id: "p1", property_type: "apartment", deal_type: "rent", rooms: 2, district: "yakkasaroy", subtypes: [], floor: 5, total_floors: 6, area_sqm: 60,
@@ -65,5 +65,30 @@ describe("publish editor model", () => {
     expect(sent[0]?.body.photo_urls).toEqual(PHOTOS);
     expect(scope.getState($publication)?.status).toBe("published");
     expect(scope.getState($title)).toBe("2-xonali kvartira, Yakkasaroy");
+  });
+
+  it("sends the photos the realtor framed and the gallery frame; a whole photo needs no entry", async () => {
+    const scope = scopeWith();
+    await allSettled(editorOpened, { scope, params: "p1" });
+    expect(scope.getState($body)).toMatchObject({ photo_layout: {}, gallery_frame: "3:2" });
+    await allSettled(photoLayoutChanged, { scope, params: { url: PHOTOS[1], layout: { fit: "cover", zoom: 2, x: 20, y: 80 } } });
+    await allSettled(photoLayoutChanged, { scope, params: { url: PHOTOS[2], layout: { fit: "contain", zoom: 1, x: 50, y: 50 } } });
+    await allSettled(galleryFrameChanged, { scope, params: "16:9" });
+    expect(scope.getState($body).photo_layout).toEqual({ [PHOTOS[1]!]: { fit: "cover", zoom: 2, x: 20, y: 80 } });
+    expect(scope.getState($body).gallery_frame).toBe("16:9");
+    // a framed photo taken off the site leaves the body too
+    await allSettled(photoToggled, { scope, params: PHOTOS[1] });
+    expect(scope.getState($body).photo_layout).toEqual({});
+    // the preview card frames its cover the same way
+    await allSettled(photoLayoutChanged, { scope, params: { url: PHOTOS[0], layout: { fit: "cover", zoom: 1.5, x: 50, y: 50 } } });
+    expect(scope.getState($preview)?.coverLayout).toEqual({ fit: "cover", zoom: 1.5, x: 50, y: 50 });
+  });
+
+  it("fills the framing of a saved publication", async () => {
+    const saved: Publication = { ...DRAFT, saved: true, status: "published", photo_layout: { [PHOTOS[0]!]: { fit: "cover", zoom: 1.2, x: 40, y: 60 } }, gallery_frame: "1:1" };
+    const scope = fork({ handlers: [[fetchPublicationFx, async () => saved], [fetchPropertyFx, async () => PROPERTY], [fetchRealtorsFx, async () => []]] });
+    await allSettled(editorOpened, { scope, params: "p1" });
+    expect(scope.getState($photoLayout)).toEqual(saved.photo_layout);
+    expect(scope.getState($galleryFrame)).toBe("1:1");
   });
 });

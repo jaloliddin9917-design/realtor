@@ -54,8 +54,11 @@ async def make_property(
     district: str | None = None,
     rooms: int | None = 2,
     price_usd_min_minor: int | None = 45000,
+    # in the agents' call queue since then (realtors put it there by hand); None = not queued
+    queued_at: datetime | None = None,
 ) -> Property:
     prop = Property(
+        queued_at=queued_at,
         status=status,
         first_seen_at=first_seen,
         last_seen_at=first_seen,
@@ -153,33 +156,39 @@ async def test_new_listings_last_24h_by_source_kind(db: AsyncSession) -> None:
 # --- recheck list: membership, ordering, source-removed inclusion ------------------------
 
 
-async def test_recheck_membership_ordering_and_totals(db: AsyncSession) -> None:
-    # distinct due times so ordering is deterministic (oldest-due first)
-    p_old = await make_property(db, first_seen=NOW - timedelta(days=6))  # due NOW-4d
-    p_removed = await make_property(
-        db, next_check_at=NOW - timedelta(days=3), source_removed=True
-    )  # due NOW-3d
-    p_mid = await make_property(db, last_checked_at=NOW - timedelta(days=5))  # due NOW-2d
-    p_soon = await make_property(db, next_check_at=NOW - timedelta(hours=6))  # due NOW-6h
-    # not due:
-    await make_property(db, next_check_at=NOW + timedelta(days=10))
-    await make_property(db, first_seen=NOW)  # fresh -> due in 2 days
+async def test_recheck_is_the_call_queue_in_turn_order(db: AsyncSession) -> None:
+    # the "to check" list is the agents' queue: what realtors queued by hand, in turn order
+    # (a call-back time, else when it was queued)
+    p_first = await make_property(
+        db, first_seen=NOW - timedelta(days=6), queued_at=NOW - timedelta(days=3)
+    )
+    p_mid = await make_property(
+        db, last_checked_at=NOW - timedelta(days=5), queued_at=NOW - timedelta(days=2)
+    )
+    p_call_back = await make_property(
+        db, queued_at=NOW - timedelta(days=4), next_check_at=NOW - timedelta(hours=6)
+    )
+    # queued but gone from its source: off the queue, so not here either
+    await make_property(db, queued_at=NOW - timedelta(days=5), source_removed=True)
+    # an old listing nobody queued is not waiting for a call
+    await make_property(db, first_seen=NOW - timedelta(days=30))
 
     out = await build_dashboard(db, NOW)
-    assert out.recheck_total == 4
-    assert out.status_counts.to_check_today == 4  # same population as recheck
-    assert [i.id for i in out.recheck_items] == [p_old.id, p_removed.id, p_mid.id, p_soon.id]
+    assert out.recheck_total == 3
+    assert out.status_counts.to_check_today == 3  # same population as the list
+    assert [i.id for i in out.recheck_items] == [p_first.id, p_mid.id, p_call_back.id]
     by_id = {i.id: i for i in out.recheck_items}
-    assert by_id[p_removed.id].source_removed is True
-    assert by_id[p_old.id].source_removed is False
+    assert by_id[p_first.id].source_removed is False
     # never-checked property falls back to first_seen_at for last_checked_at
-    assert by_id[p_old.id].last_checked_at == p_old.first_seen_at
+    assert by_id[p_first.id].last_checked_at == p_first.first_seen_at
     assert by_id[p_mid.id].last_checked_at == NOW - timedelta(days=5)
-    assert by_id[p_old.id].price_usd == 450  # 45000 minor -> whole USD
+    assert by_id[p_first.id].price_usd == 450  # 45000 minor -> whole USD
 
 
 async def test_recheck_price_null_stays_null(db: AsyncSession) -> None:
-    p = await make_property(db, first_seen=NOW - timedelta(days=6), price_usd_min_minor=None)
+    p = await make_property(
+        db, first_seen=NOW - timedelta(days=6), price_usd_min_minor=None, queued_at=NOW
+    )
     out = await build_dashboard(db, NOW)
     item = next(i for i in out.recheck_items if i.id == p.id)
     assert item.price_usd is None
@@ -188,21 +197,22 @@ async def test_recheck_price_null_stays_null(db: AsyncSession) -> None:
 # --- unassigned + agent-name on recheck items --------------------------------------------
 
 
-async def test_unassigned_counts_due_without_live_lock(db: AsyncSession) -> None:
+async def test_unassigned_counts_queued_without_live_lock(db: AsyncSession) -> None:
     a = await make_agent(db, "Aziz")
     live = await make_property(
         db,
-        first_seen=NOW - timedelta(days=6),
+        queued_at=NOW - timedelta(days=1),
         assigned_agent_id=a.id,
         assignment_expires_at=NOW + timedelta(hours=2),
     )
     expired = await make_property(
         db,
-        first_seen=NOW - timedelta(days=6),
+        queued_at=NOW - timedelta(days=1),
         assigned_agent_id=a.id,
         assignment_expires_at=NOW - timedelta(hours=1),
     )
-    free = await make_property(db, first_seen=NOW - timedelta(days=6))
+    free = await make_property(db, queued_at=NOW - timedelta(days=1))
+    await make_property(db, first_seen=NOW - timedelta(days=6))  # nobody queued it
 
     out = await build_dashboard(db, NOW)
     # live lock is not unassigned; the expired one and the free one are

@@ -30,7 +30,7 @@ const richListing = {
 
 const richDetail = {
   id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54,
-  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
+  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, queued_at: null, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
   first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"],
   probable_owner: null, photo_url: null, last_status_event: null,
   latitude: 41.311, longitude: 69.279, location_radius_m: 300, location_label: "Chilonzor, 19-kvartal",

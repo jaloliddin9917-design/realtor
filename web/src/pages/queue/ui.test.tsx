@@ -7,7 +7,7 @@ import { createMemoryHistory } from "history";
 import { sessionRestored, type User } from "@/entities/session";
 import { i18nReady } from "@/shared/i18n";
 import { router } from "@/shared/router";
-import { $counts, $items, fetchMoreFx, fetchQueueFx, MOCK_QUEUE, QUEUE_PAGE_SIZE, type QueueItem, type QueuePage, type QueueQuery } from "@/entities/queue";
+import { $counts, $items, fetchMoreFx, fetchQueueFx, MOCK_QUEUE, QUEUE_PAGE_SIZE, removeFx, type QueueItem, type QueuePage, type QueueQuery } from "@/entities/queue";
 import { QueuePage as QueueScreen } from "./ui";
 
 const agent: User = { id: "u1", phone: "+998900000001", name: "Aziz", role: "agent", locale: "uz" };
@@ -24,7 +24,9 @@ function serveQueue(all: QueueItem[], { scope, deal, type, offset }: QueueQuery)
 async function mount(all: QueueItem[] = MOCK_QUEUE) {
   const first = serveQueue(all, { scope: "today", deal: "all", type: "all", offset: 0 });
   const serve = async (query: QueueQuery) => serveQueue(all, query);
-  const scope = fork({ values: [[$items, first.items], [$counts, first.counts]], handlers: [[fetchQueueFx, serve], [fetchMoreFx, serve]] });
+  // "Navbatdan olish" takes the item out of what the server serves from then on
+  const remove = async (id: string) => { all.splice(all.findIndex((i) => i.id === id), 1); };
+  const scope = fork({ values: [[$items, first.items], [$counts, first.counts]], handlers: [[fetchQueueFx, serve], [fetchMoreFx, serve], [removeFx, remove]] });
   await allSettled(sessionRestored, { scope, params: agent });
   await allSettled(router.setHistory, { scope, params: createMemoryHistory({ initialEntries: ["/queue"] }) });
   render(
@@ -105,5 +107,41 @@ describe("QueuePage", () => {
   it("says a claimed sale is on sale, not vacant", async () => {
     await mount([{ ...MOCK_QUEUE[0]!, dealType: "sale" }]);
     expect(screen.getByText(/^Sotuvda · /)).toBeInTheDocument();
+  });
+
+  it("with nothing queued, says the queue is filled by hand and where from", async () => {
+    await mount([]);
+    expect(screen.getByText(/^Navbat bo'sh\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Obyektlarga o'tish" })).toHaveAttribute("href", "/properties");
+  });
+
+  it("takes a card out of the queue by hand, but not one another agent is working", async () => {
+    const pool = [...MOCK_QUEUE];
+    await mount(pool);
+    const shown = pool.filter((i) => i.state.kind !== "retry"); // the Bugun board
+    const removable = shown.filter((i) => i.state.kind !== "locked");
+    const removeButtons = () => screen.getAllByRole("button", { name: "Navbatdan olish" });
+    expect(removeButtons()).toHaveLength(removable.length);
+    await userEvent.click(removeButtons()[0]!);
+    await waitFor(() => expect(removeButtons()).toHaveLength(removable.length - 1));
+  });
+
+  it("shows a card's photo and place — no internal id, no dangling comma — and opens the property from them", async () => {
+    const ad = "https://www.olx.uz/d/obyavlenie/kvartira-ID7.html";
+    // a real item: the id is a UUID, the ad names no micro-district, the owner is only an OLX account
+    const item = { ...MOCK_QUEUE[1]!, id: "01ec6095-f16e-4bba-9bd4-988dcbfbd1e5", propertyId: "01ec6095-f16e-4bba-9bd4-988dcbfbd1e5", district: "yakkasaroy", subArea: "", photoUrl: "/api/v1/photos/l7/0.jpg", sourceUrl: ad, owner: { phone: "", classification: "owner" as const } };
+    await mount([item]);
+    expect(screen.getByText("Yakkasaroy")).toBeInTheDocument();
+    expect(screen.queryByText(/01ec6095/)).not.toBeInTheDocument();
+    const open = screen.getByRole("link", { name: /Yakkasaroy/ });
+    expect(open).toHaveAttribute("href", "/properties/01ec6095-f16e-4bba-9bd4-988dcbfbd1e5");
+    expect(open.querySelector("img")).toHaveAttribute("src", "/api/v1/photos/l7/0.jpg");
+    // no number to call: the ad, where the agent sees it
+    expect(screen.getByRole("link", { name: "Manbada ochish" })).toHaveAttribute("href", ad);
+  });
+
+  it("joins the micro-district to the district when the ad names one", async () => {
+    await mount([MOCK_QUEUE[0]!]);
+    expect(screen.getByText("Chilonzor, Qatortol")).toBeInTheDocument();
   });
 });

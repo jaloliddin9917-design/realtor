@@ -16,10 +16,13 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-async def seed_due_property(db: AsyncSession, *, status: str = "new") -> Property:
-    """A property due for a check: first seen well past the new-listing grace window."""
+async def seed_due_property(
+    db: AsyncSession, *, status: str = "new", queued: bool = True
+) -> Property:
+    """A property in the call queue (realtors put it there by hand), first seen days ago."""
     seen = _now() - timedelta(days=5)
     prop = Property(
+        queued_at=_now() - timedelta(hours=1) if queued else None,
         status=status,
         first_seen_at=seen,
         last_seen_at=seen,
@@ -207,3 +210,36 @@ async def test_queue_is_paged_and_counted(
     assert first[0]["property_id"] != second[0]["property_id"]
     too_many = await client.get("/api/v1/queue", params={"limit": 1000}, headers=h)
     assert too_many.status_code == 422
+
+
+async def test_realtors_fill_the_queue_by_hand(
+    client: httpx.AsyncClient, db: AsyncSession, settings: Settings, agent: User
+) -> None:
+    h = auth_headers(settings, agent)
+    waiting = await seed_due_property(db, queued=False)  # an old listing nobody queued
+    r = await client.get("/api/v1/queue", params={"scope": "all"}, headers=h)
+    assert all(i["property_id"] != str(waiting.id) for i in r.json()["items"])
+    before = r.json()["counts"]["all"]
+
+    r = await client.post(
+        "/api/v1/queue/items", json={"property_ids": [str(waiting.id), str(waiting.id)]}, headers=h
+    )
+    assert r.status_code == 200 and r.json() == {"added": [str(waiting.id)]}
+    r = await client.post(
+        "/api/v1/queue/items", json={"property_ids": [str(waiting.id)]}, headers=h
+    )
+    assert r.json() == {"added": []}  # already queued: keeps its place
+    r = await client.get("/api/v1/queue", params={"scope": "all"}, headers=h)
+    assert r.json()["counts"]["all"] == before + 1
+    assert any(i["property_id"] == str(waiting.id) for i in r.json()["items"])
+    await db.refresh(waiting)
+    assert waiting.queued_at is not None and waiting.queued_by == agent.id
+
+    r = await client.delete(f"/api/v1/queue/items/{waiting.id}", headers=h)
+    assert r.status_code == 204
+    r = await client.get("/api/v1/queue", params={"scope": "all"}, headers=h)
+    assert r.json()["counts"]["all"] == before
+    r = await client.delete(f"/api/v1/queue/items/{uuid.uuid4()}", headers=h)
+    assert r.status_code == 404
+    r = await client.post("/api/v1/queue/items", json={"property_ids": []}, headers=h)
+    assert r.status_code == 422

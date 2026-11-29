@@ -4,16 +4,18 @@ import { and, not } from "patronum";
 import { agentsReceived, mapAgentToday } from "@/entities/agent";
 import { fetchBotFx } from "@/entities/bot";
 import { fetchDashboardFx } from "@/entities/dashboard";
-import { fetchDuplicatesFx } from "@/entities/duplicate";
 import { $meta, loadMetaFx } from "@/entities/meta";
 import { detailCleared, fetchPropertyFx } from "@/entities/property";
 import { $isAdmin, $isAuthorized, $sessionChecked, loginFx, logout, restoreSessionFx, sessionRestored } from "@/entities/session";
-import { fetchQueueFx, MY_WORK, queueRequested } from "@/entities/queue";
+import { queueRequested } from "@/entities/queue";
 import { fetchSiteSettingsFx, fetchUsersFx } from "@/entities/setting";
 import { $site, fetchListingFx, fetchListingsFx, fetchSiteFx, toPublicQuery } from "@/entities/site";
 import { fetchSourcesFx } from "@/entities/source";
 import { fetchCountFx, requestsRequested } from "@/entities/site-request";
 import { editorOpened } from "@/features/publication/edit";
+import { $manualId, deleteFx as manualDeletedFx, draftCreated, manualOpened } from "@/features/publication/manual-edit";
+import { callClosed, callOpened } from "@/pages/call";
+import { listOpened as siteListingsOpened } from "@/pages/site-listings";
 import { $lang, languageChanged } from "@/features/i18n/switch-language";
 import { router, routes } from "@/shared/router";
 
@@ -43,10 +45,10 @@ export const authorized = {
   property: chainAuthorized(routes.property),
   publish: chainAuthorized(routes.publish),
   requests: chainAuthorized(routes.requests),
+  siteListings: chainAuthorized(routes.siteListings),
+  manualListing: chainAuthorized(routes.manualListing),
   queue: chainAuthorized(routes.queue),
   call: chainAuthorized(routes.call),
-  duplicates: chainAuthorized(routes.duplicates),
-  botMonitor: chainAuthorized(routes.botMonitor),
   settings: chainAdmin(routes.settings),
   adminSources: chainAdmin(routes.adminSources),
 };
@@ -81,8 +83,21 @@ sample({
 // the requests inbox loads its tab when it opens; the sidebar badge (new requests the user can
 // act on) refreshes whenever a CRM page opens
 sample({ clock: authorized.requests.opened, target: requestsRequested });
+// everything on the site, and a listing added by hand. `/site/listings/new` is only a blank editor;
+// when its draft appears (the first photo, save or publish) the address takes the draft's id without
+// reopening the editor, so nothing typed is lost; a deleted listing goes back to the list
+sample({ clock: authorized.siteListings.opened, target: siteListingsOpened });
 sample({
-  clock: [authorized.dashboard.opened, authorized.queue.opened, authorized.requests.opened, authorized.properties.opened, authorized.property.opened, authorized.duplicates.opened],
+  clock: [authorized.manualListing.opened, authorized.manualListing.updated],
+  source: $manualId,
+  filter: (current, { params }) => params.id !== current,
+  fn: (_, { params }) => params.id,
+  target: manualOpened,
+});
+sample({ clock: draftCreated, fn: (id) => ({ params: { id }, query: {}, replace: true }), target: routes.manualListing.navigate });
+redirect({ clock: manualDeletedFx.done, route: routes.siteListings, replace: true });
+sample({
+  clock: [authorized.dashboard.opened, authorized.queue.opened, authorized.requests.opened, authorized.properties.opened, authorized.property.opened],
   fn: () => undefined,
   target: fetchCountFx,
 });
@@ -90,16 +105,15 @@ sample({
 // load the admin sources list (and FX rate) whenever /admin/sources opens
 sample({ clock: authorized.adminSources.opened, target: fetchSourcesFx });
 
-// load the agent's board whenever /queue opens; the call screen looks its item up among the
-// agent's own claims, which lead the unfiltered Bugun board whatever tab is selected
+// load the agent's board whenever /queue opens
 sample({ clock: authorized.queue.opened, target: queueRequested });
-sample({ clock: authorized.call.opened, fn: () => MY_WORK, target: fetchQueueFx });
+// the call screen loads its whole property by id — whichever board or page its item is on
+sample({ clock: [authorized.call.opened, authorized.call.updated], fn: ({ params }) => params.id, target: callOpened });
+sample({ clock: authorized.call.closed, target: callClosed });
 
 // load the duplicates review queue whenever /duplicates opens
-sample({ clock: authorized.duplicates.opened, target: fetchDuplicatesFx });
 
 // load the bot monitor whenever /bot opens
-sample({ clock: authorized.botMonitor.opened, target: fetchBotFx });
 
 // load the dashboard whenever /dashboard opens — one fetch feeds both entities/dashboard's
 // stats and entities/agent's board (entities must not import one another, so this is the one

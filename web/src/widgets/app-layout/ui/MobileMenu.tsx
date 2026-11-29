@@ -1,6 +1,6 @@
 import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
-import { ChevronRight, Inbox, LogOut, MessageSquare, Settings2, Sliders, X } from "lucide-react";
+import { ChevronRight, Globe, Inbox, LogOut, Settings2, Sliders, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { $isAdmin, $user, logout } from "@/entities/session";
 import { $newRequests } from "@/entities/site-request";
@@ -43,7 +43,7 @@ export function MobileMenu() {
           <Link to={routes.requests} className={row}><Inbox className="size-5 text-muted-foreground" /><span className="flex-1">{t("nav.requests")}</span>{newRequests > 0 && <span className="num min-w-6 rounded-full bg-accent px-1.5 text-center text-xs font-bold text-accent-foreground">{newRequests}</span>}<ChevronRight className="size-4 text-muted-foreground" /></Link>
         </SheetClose>
         <SheetClose asChild>
-          <Link to={routes.botMonitor} className={row}><MessageSquare className="size-5 text-muted-foreground" /><span className="flex-1">{t("nav.bot")}</span><ChevronRight className="size-4 text-muted-foreground" /></Link>
+          <Link to={routes.siteListings} className={row}><Globe className="size-5 text-muted-foreground" /><span className="flex-1">{t("nav.siteListings")}</span><ChevronRight className="size-4 text-muted-foreground" /></Link>
         </SheetClose>
         {isAdmin && (
           <SheetClose asChild>

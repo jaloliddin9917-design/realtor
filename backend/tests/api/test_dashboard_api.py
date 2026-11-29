@@ -20,9 +20,10 @@ async def test_dashboard_requires_auth(client: httpx.AsyncClient) -> None:
 async def test_dashboard_returns_real_aggregates(
     client: httpx.AsyncClient, settings: Settings, agent: User, db: AsyncSession
 ) -> None:
-    seen = datetime.now(UTC) - timedelta(days=5)  # past the new-listing grace -> due
+    seen = datetime.now(UTC) - timedelta(days=5)
     db.add(
         Property(
+            queued_at=seen,  # in the agents' call queue -> "to check"
             status="active",
             first_seen_at=seen,
             last_seen_at=seen,

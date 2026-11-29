@@ -1,4 +1,4 @@
-"""The Qayta/Bugun board over every combination of latest check, hold and due state.
+"""The Qayta/Bugun board over every combination of latest check, hold and queue state.
 
 Pins that each member is in exactly one tab, that the Qayta tab holds exactly the cards whose
 kind is "retry", and that pages concatenate to the whole board. Expected membership, tab and
@@ -34,11 +34,16 @@ CHECKS: dict[str, tuple[list[str], bool]] = {
     "tie_free_retry": (["still_available", "no_answer"], True),
 }
 
-DUE = {
-    "due": {"first_seen": NOW - timedelta(days=5)},
-    "not_due": {"first_seen": NOW},
-    "explicit": {"first_seen": NOW, "next_check_at": NOW - timedelta(hours=1)},
-    "boundary": {"first_seen": NOW - timedelta(days=2)},  # due == NOW, `<=` keeps it
+# realtors fill the queue by hand: a property is a member exactly when it was queued
+QUEUE = {
+    "queued_long_ago": {"queued_at": NOW - timedelta(days=3)},
+    "queued_now": {"queued_at": NOW},
+    "call_back_later": {
+        "queued_at": NOW - timedelta(days=1),
+        "next_check_at": NOW + timedelta(hours=5),
+    },
+    # an old listing that the automatic queue would have held: not a member any more
+    "never_queued": {"queued_at": None, "first_seen": NOW - timedelta(days=5)},
 }
 
 SEGMENTS = cycle(
@@ -65,15 +70,15 @@ async def test_every_member_is_in_exactly_one_tab(db: AsyncSession) -> None:
     sort_key: dict[uuid.UUID, tuple] = {}
     segment_of: dict[uuid.UUID, tuple[str, str]] = {}
 
-    for (outcomes, tie), (agent, exp), due_kw, removed in product(
-        CHECKS.values(), holds.values(), DUE.values(), (False, True)
+    for (outcomes, tie), (agent, exp), queue_kw, removed in product(
+        CHECKS.values(), holds.values(), QUEUE.values(), (False, True)
     ):
         p = await make_property(
             db,
             assigned_agent_id=agent,
             assignment_expires_at=exp,
             source_removed=removed,
-            **due_kw,
+            **queue_kw,
         )
         p.property_type, p.deal_type = next(SEGMENTS)
         await db.flush()
@@ -84,11 +89,11 @@ async def test_every_member_is_in_exactly_one_tab(db: AsyncSession) -> None:
 
         latest = max(rows, key=lambda c: (c.created_at, c.id)).outcome if rows else None
         held = agent is not None and exp is not None and exp > NOW
-        due_at = due_kw.get("next_check_at") or due_kw["first_seen"] + timedelta(days=2)
-        if not removed and (held or due_at <= NOW):
+        if not removed and queue_kw["queued_at"] is not None:
             members.add(p.id)
             mine = held and agent == me.id
-            sort_key[p.id] = (0 if mine else 1, due_at, p.id)
+            turn = queue_kw.get("next_check_at") or queue_kw["queued_at"]
+            sort_key[p.id] = (0 if mine else 1, turn, p.id)
             segment_of[p.id] = (p.property_type, p.deal_type)
             if latest in RETRY and not held:
                 retry_expected.add(p.id)
@@ -110,7 +115,7 @@ async def test_every_member_is_in_exactly_one_tab(db: AsyncSession) -> None:
     assert retry_ids == retry_expected
     for item in every:
         assert (item.state.kind == "retry") == (item.property_id in retry_ids), item
-    # full order: own claims, due, id
+    # full order: own claims, turn (call-back time, else when queued), id
     assert all_ids == sorted(all_ids, key=lambda pid: sort_key[pid])
     # counts agree with what the tabs really hold
     assert await queue_counts(db, NOW) == QueueCountsOut(

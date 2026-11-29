@@ -196,3 +196,37 @@ async def test_the_agency_settings_are_public(client: httpx.AsyncClient, db: Asy
     await db.flush()
     data = (await client.get("/api/v1/public/site")).json()
     assert data["agency_name"] == "Uy agentligi" and data["telegram"] == "uyagent"
+
+
+async def test_a_listing_carries_how_its_photos_are_framed(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    settings: Settings,
+    site: dict[str, Property],
+    agent: User,
+) -> None:
+    cover = "https://cdn.example/flat0.jpg"
+    framed = pub_body(
+        "flat",
+        agent,
+        photo_layout={cover: {"fit": "cover", "zoom": 1.5, "x": 40, "y": 60}},
+        gallery_frame="1:1",
+    )
+    await save_publication(db, site["flat"], framed, agent)
+    cards = {c["title"]: c for c in (await client.get("/api/v1/public/listings")).json()["items"]}
+    assert cards["E'lon flat"]["cover_layout"] == {
+        "fit": "cover",
+        "zoom": 1.5,
+        "x": 40.0,
+        "y": 60.0,
+    }
+    # a listing nobody framed shows its cover whole
+    assert cards["E'lon office"]["cover_layout"] == {
+        "fit": "contain",
+        "zoom": 1.0,
+        "x": 50.0,
+        "y": 50.0,
+    }
+    flat = (await client.get(f"/api/v1/public/listings/{cards["E'lon flat"]['slug']}")).json()
+    assert flat["gallery_frame"] == "1:1"
+    assert flat["photo_layout"] == {cover: {"fit": "cover", "zoom": 1.5, "x": 40.0, "y": 60.0}}

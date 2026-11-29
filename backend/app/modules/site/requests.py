@@ -88,11 +88,12 @@ def _visible_to(user: User) -> Any:
 async def _out(session: AsyncSession, reqs: list[SiteRequest]) -> list[SiteRequestOut]:
     pub_ids = {r.publication_id for r in reqs if r.publication_id}
     user_ids = {u for r in reqs for u in (r.assigned_user_id, r.called_by_id) if u}
-    pubs: dict[uuid.UUID, tuple[Publication, Property]] = {}
+    pubs: dict[uuid.UUID, tuple[Publication, Property | None]] = {}
     if pub_ids:
+        # a manual listing has no property: its own columns carry the price and the deal
         rows = await session.execute(
             select(Publication, Property)
-            .join(Property, Property.id == Publication.property_id)
+            .outerjoin(Property, Property.id == Publication.property_id)
             .where(Publication.id.in_(pub_ids))
         )
         pubs = {pub.id: (pub, prop) for pub, prop in rows}
@@ -106,16 +107,18 @@ async def _out(session: AsyncSession, reqs: list[SiteRequest]) -> list[SiteReque
         if r.publication_id in pubs:
             pub, prop = pubs[r.publication_id]
             listing = RequestListingOut(
-                property_id=prop.id,
+                publication_id=pub.id,
+                kind=pub.kind,  # type: ignore[arg-type]  # str column, checked by a constraint
+                property_id=prop.id if prop is not None else None,
                 slug=pub.slug,
                 title=pub.title,
                 cover_url=pub.photo_urls[0] if pub.photo_urls else None,
                 price_usd_minor=(
                     pub.price_usd_minor
-                    if pub.price_usd_minor is not None
+                    if pub.price_usd_minor is not None or prop is None
                     else prop.price_usd_min_minor
                 ),
-                deal_type=prop.deal_type,  # type: ignore[arg-type]
+                deal_type=(prop.deal_type if prop is not None else pub.deal_type),  # type: ignore[arg-type]
             )
         out.append(
             SiteRequestOut(

@@ -12,3 +12,6 @@ export type Lang = (typeof SUPPORTED_LANGS)[number];
 export const CRM_LANGS: readonly Lang[] = ["uz", "ru"];
 /** The languages the public site offers. */
 export const SITE_LANGS: readonly Lang[] = SUPPORTED_LANGS;
+
+/** Tashkent's districts, as the API and the i18n `district.*` keys spell them. */
+export const DISTRICTS = ["bektemir", "chilonzor", "mirobod", "mirzo_ulugbek", "olmazor", "sergeli", "shayxontohur", "uchtepa", "yakkasaroy", "yangihayot", "yashnobod", "yunusobod"] as const;

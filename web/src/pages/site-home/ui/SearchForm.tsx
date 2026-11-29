@@ -8,10 +8,9 @@ import { cn } from "@/shared/lib";
 import { routes } from "@/shared/router";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { DISTRICTS } from "@/shared/config";
 import { homeQuery } from "../lib";
 
-/** Tashkent's districts, the keys the API files listings under. */
-export const DISTRICTS = ["bektemir", "chilonzor", "mirobod", "mirzo_ulugbek", "olmazor", "sergeli", "shayxontohur", "uchtepa", "yakkasaroy", "yangihayot", "yashnobod", "yunusobod"] as const;
 const TYPES: PublicType[] = ["apartment", "house", "commercial"];
 const select = "h-12 w-full rounded-[10px] border border-line bg-surface px-3 text-[15px] text-ink";
 const label = "flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-muted-foreground";

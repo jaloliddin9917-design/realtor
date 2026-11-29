@@ -75,6 +75,10 @@ class QueueItemOut(BaseModel):
     land_area_sotix: float | None
     subtypes: list[str]
     market: str | None
+    # the property's first photo, ready to load
+    photo_url: str | None
+    # the ad at its source (a live one first): where an agent sees the number when we have none
+    source_url: str | None
 
 
 class QueueCountsOut(BaseModel):
@@ -115,3 +119,14 @@ class CheckOut(BaseModel):
     outcome: CallOutcome
     resulting_status: ResultingStatus
     logged_at: datetime
+
+
+class QueueAddIn(BaseModel):
+    """Properties a realtor puts in the call queue (from a property page, or ticked in the list)."""
+
+    property_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class QueueAddOut(BaseModel):
+    # the ones new to the queue (ones already there keep their place; skipped ones are absent)
+    added: list[uuid.UUID]

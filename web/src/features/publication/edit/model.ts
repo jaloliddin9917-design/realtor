@@ -8,6 +8,7 @@ import { fetchProperty, propertyFacts, type PropertyDetail } from "@/entities/pr
 import { fetchPublication, fetchRealtors, publishPublication, savePublication, unpublishPublication, type Publication, type PublicationInput, type Realtor } from "@/entities/publication";
 import { isApiProblem } from "@/shared/api";
 import { districtKey, i18n, problemKey, propertyTypeKey, subtypeKey } from "@/shared/i18n";
+import type { GalleryFrame, PhotoLayout } from "@/shared/ui/photo-frame";
 
 export type LocationMode = "area" | "district";
 
@@ -42,6 +43,9 @@ export const showPriceToggled = createEvent();
 export const priceChanged = createEvent<string>();
 export const contactChanged = createEvent<string>();
 export const locationChanged = createEvent<LocationMode>();
+/** A photo framed in the editor dialog (a layout with `fit: "contain"` shows it whole again). */
+export const photoLayoutChanged = createEvent<{ url: string; layout: PhotoLayout }>();
+export const galleryFrameChanged = createEvent<GalleryFrame>();
 
 interface Form {
   title: string;
@@ -51,6 +55,8 @@ interface Form {
   price: string;
   contact: string;
   location: LocationMode;
+  layout: Record<string, PhotoLayout>;
+  frame: GalleryFrame;
 }
 const formFilled = createEvent<Form>();
 
@@ -77,6 +83,8 @@ function formFrom(pub: Publication, property: PropertyDetail | null): Form {
     price: dollars(price),
     contact: pub.contact_user_id ?? "",
     location: pub.location_mode,
+    layout: pub.photo_layout ?? {},
+    frame: pub.gallery_frame ?? "3:2",
   };
 }
 
@@ -91,6 +99,12 @@ export const $showPrice = createStore(true).on(showPriceToggled, (v) => !v).on(f
 export const $price = createStore("").on(priceChanged, (_, v) => v).on(formFilled, (_, f) => f.price);
 export const $contact = createStore("").on(contactChanged, (_, v) => v).on(formFilled, (_, f) => f.contact);
 export const $location = createStore<LocationMode>("area").on(locationChanged, (_, v) => v).on(formFilled, (_, f) => f.location);
+/** How each photo sits in its frame on the site, keyed by URL; a photo without one is shown whole. */
+export const $photoLayout = createStore<Record<string, PhotoLayout>>({})
+  .on(photoLayoutChanged, (all, { url, layout }) => ({ ...all, [url]: layout }))
+  .on(formFilled, (_, f) => f.layout);
+/** The listing page's gallery frame. */
+export const $galleryFrame = createStore<GalleryFrame>("3:2").on(galleryFrameChanged, (_, v) => v).on(formFilled, (_, f) => f.frame);
 
 // fill the form when the server state arrives (the first load, and after each save so the
 // stored, trimmed values show)
@@ -113,7 +127,7 @@ function priceMinor(price: string, propertyMinor: number | null): number | null 
 }
 
 export const $body = combine(
-  { title: $title, description: $description, photos: $photos, showPrice: $showPrice, price: $price, contact: $contact, location: $location, pub: $publication },
+  { title: $title, description: $description, photos: $photos, showPrice: $showPrice, price: $price, contact: $contact, location: $location, layout: $photoLayout, frame: $galleryFrame, pub: $publication },
   (f): PublicationInput => ({
     title: f.title.trim(),
     description: f.description,
@@ -122,6 +136,9 @@ export const $body = combine(
     price_usd_minor: priceMinor(f.price, f.pub?.property_price_usd_minor ?? null),
     contact_user_id: f.contact || null,
     location_mode: f.location,
+    // only the chosen photos the realtor framed; a whole ("contain") photo needs no entry
+    photo_layout: Object.fromEntries(f.photos.flatMap((u) => { const l = f.layout[u]; return l && l.fit !== "contain" ? [[u, l] as const] : []; })),
+    gallery_frame: f.frame,
   }),
 );
 
@@ -132,6 +149,7 @@ export const $preview = combine({ body: $body, property: $property, pub: $public
   const price = body.show_price ? (body.price_usd_minor ?? pub?.property_price_usd_minor ?? null) : null;
   return {
     cover: body.photo_urls?.[0] ?? null,
+    coverLayout: body.photo_urls?.[0] ? (body.photo_layout?.[body.photo_urls[0]] ?? null) : null,
     title: body.title,
     price,
     dealType: property.deal_type,

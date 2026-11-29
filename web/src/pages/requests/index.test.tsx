@@ -12,7 +12,7 @@ import { RequestsPage } from ".";
 
 const req = (over: Partial<SiteRequest>): SiteRequest => ({
   id: "r1", created_at: new Date(Date.now() - 12 * 60_000).toISOString(), name: "Dilnoza", phone: "+998901112241", message: "Ertaga ko'rsa bo'ladimi?", wish: "", status: "new",
-  listing: { property_id: "p1", slug: "yakkasaroy-a1b2c3", title: "2 xonali kvartira, Yakkasaroy", cover_url: null, price_usd_minor: 50000, deal_type: "rent" },
+  listing: { publication_id: "pub1", kind: "property", property_id: "p1", slug: "yakkasaroy-a1b2c3", title: "2 xonali kvartira, Yakkasaroy", cover_url: null, price_usd_minor: 50000, deal_type: "rent" },
   assigned_user_id: "u1", assigned_name: "Aziz", called_at: null, called_by_name: null, ...over,
 });
 const GENERAL = req({ id: "r2", name: "Bekzod", phone: "+998930004517", message: "", wish: "3 xonali, Chilonzor, $700 gacha", listing: null, assigned_user_id: null, assigned_name: null });

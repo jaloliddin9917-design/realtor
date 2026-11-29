@@ -450,6 +450,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/queue/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Queue
+         * @description Put properties in the team's call queue (by hand: nothing enters it on its own). Ones
+         *     already queued keep their place; unknown ids and properties gone from their source are
+         *     skipped.
+         */
+        post: operations["add_to_queue_api_v1_queue_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/queue/items/{property_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove From Queue
+         * @description Take a property out of the queue, dropping whatever claim was on it.
+         */
+        delete: operations["remove_from_queue_api_v1_queue_items__property_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/queue/{property_id}/release": {
         parameters: {
             query?: never;
@@ -478,6 +520,138 @@ export interface paths {
         put?: never;
         /** Take Queue Item */
         post: operations["take_queue_item_api_v1_queue__property_id__take_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Manual Endpoint
+         * @description An empty draft for a listing found on another site; the realtor fills it in.
+         */
+        post: operations["create_manual_endpoint_api_v1_site_manual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/manual/{publication_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Manual */
+        get: operations["get_manual_api_v1_site_manual__publication_id__get"];
+        /**
+         * Save Manual Endpoint
+         * @description Save the listing. A published one shows the change at once.
+         */
+        put: operations["save_manual_endpoint_api_v1_site_manual__publication_id__put"];
+        post?: never;
+        /**
+         * Delete Manual Endpoint
+         * @description Delete the listing and its photos; requests about it stay, without the listing.
+         */
+        delete: operations["delete_manual_endpoint_api_v1_site_manual__publication_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/manual/{publication_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Manual Photos
+         * @description Add photos to the listing (stored as JPEGs on this server). 422 `photo.invalid`,
+         *     `photo.too_large` (over 15 MB) or `photo.too_many` (over 30 per listing).
+         */
+        post: operations["upload_manual_photos_api_v1_site_manual__publication_id__photos_post"];
+        /**
+         * Delete Manual Photo
+         * @description Remove an uploaded photo from the listing (and from the site, if it was shown).
+         */
+        delete: operations["delete_manual_photo_api_v1_site_manual__publication_id__photos_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/manual/{publication_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Manual Endpoint
+         * @description Save and publish. 422 `publication.title_required` / `publication.photos_required` /
+         *     `publication.contact_required` when the listing is not ready.
+         */
+        post: operations["publish_manual_endpoint_api_v1_site_manual__publication_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/manual/{publication_id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish Manual Endpoint
+         * @description Take the listing off the site (it keeps its link for a later publish).
+         */
+        post: operations["unpublish_manual_endpoint_api_v1_site_manual__publication_id__unpublish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/site/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Site Publications
+         * @description Every listing on (or meant for) the site, newest change first: the ones published from
+         *     a property and the ones added by hand.
+         */
+        get: operations["list_site_publications_api_v1_site_publications_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -807,6 +981,11 @@ export interface components {
             title: string;
             /** Total Floors */
             total_floors?: number | null;
+        };
+        /** Body_upload_manual_photos_api_v1_site_manual__publication_id__photos_post */
+        Body_upload_manual_photos_api_v1_site_manual__publication_id__photos_post: {
+            /** Photos */
+            photos: string[];
         };
         /** BotReplies */
         BotReplies: {
@@ -1219,6 +1398,163 @@ export interface components {
             /** Phone */
             phone: string;
         };
+        /**
+         * ManualPublicationIn
+         * @description A listing a realtor found on another site and puts on ours by hand: everything the
+         *     public page shows is typed here. `title` may stay empty in a draft (publishing needs it);
+         *     `source_note` (where it was found) and `owner_contact` (whom to call) stay in the CRM.
+         */
+        ManualPublicationIn: {
+            /** Area Sqm */
+            area_sqm?: number | null;
+            /** Contact User Id */
+            contact_user_id?: string | null;
+            /**
+             * Deal Type
+             * @default rent
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** District */
+            district?: string | null;
+            /** Floor */
+            floor?: number | null;
+            /**
+             * Gallery Frame
+             * @default 3:2
+             * @enum {string}
+             */
+            gallery_frame: "4:3" | "3:2" | "16:9" | "1:1";
+            /** Land Area Sotix */
+            land_area_sotix?: number | null;
+            /**
+             * Owner Contact
+             * @default
+             */
+            owner_contact: string;
+            /** Photo Layout */
+            photo_layout?: {
+                [key: string]: components["schemas"]["PhotoLayout"];
+            };
+            /** Photo Urls */
+            photo_urls?: string[];
+            /** Price Usd Minor */
+            price_usd_minor?: number | null;
+            /**
+             * Property Type
+             * @default apartment
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
+            /** Rooms */
+            rooms?: number | null;
+            /**
+             * Show Price
+             * @default true
+             */
+            show_price: boolean;
+            /**
+             * Source Note
+             * @default
+             */
+            source_note: string;
+            /** Subtypes */
+            subtypes?: string[];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Total Floors */
+            total_floors?: number | null;
+        };
+        /**
+         * ManualPublicationOut
+         * @description The manual listing's editor state. `available_photos` are the photos uploaded for it.
+         */
+        ManualPublicationOut: {
+            /** Area Sqm */
+            area_sqm: number | null;
+            /** Available Photos */
+            available_photos: string[];
+            /** Contact User Id */
+            contact_user_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Deal Type
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
+            /** Description */
+            description: string;
+            /** District */
+            district: string | null;
+            /** Floor */
+            floor: number | null;
+            /**
+             * Gallery Frame
+             * @enum {string}
+             */
+            gallery_frame: "4:3" | "3:2" | "16:9" | "1:1";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Land Area Sotix */
+            land_area_sotix: number | null;
+            /** Owner Contact */
+            owner_contact: string;
+            /** Photo Layout */
+            photo_layout: {
+                [key: string]: components["schemas"]["PhotoLayout"];
+            };
+            /** Photo Urls */
+            photo_urls: string[];
+            /** Price Usd Minor */
+            price_usd_minor: number | null;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
+            /** Published At */
+            published_at: string | null;
+            /** Request Count */
+            request_count: number;
+            /** Rooms */
+            rooms: number | null;
+            /** Show Price */
+            show_price: boolean;
+            /** Slug */
+            slug: string | null;
+            /** Source Note */
+            source_note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "unpublished";
+            /** Subtypes */
+            subtypes: string[];
+            /** Title */
+            title: string;
+            /** Total Floors */
+            total_floors: number | null;
+            /** Visible */
+            visible: boolean;
+        };
         /** ManualResult */
         ManualResult: {
             /** Created */
@@ -1360,6 +1696,35 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /**
+         * PhotoLayout
+         * @description How one photo sits in its frame on the site. `contain` (the default) shows the whole
+         *     photo and ignores the rest; `cover` fills the frame, scaled by `zoom` around the point
+         *     (`x`, `y`), in percent of the photo's width and height.
+         */
+        PhotoLayout: {
+            /**
+             * Fit
+             * @default contain
+             * @enum {string}
+             */
+            fit: "contain" | "cover";
+            /**
+             * X
+             * @default 50
+             */
+            x: number;
+            /**
+             * Y
+             * @default 50
+             */
+            y: number;
+            /**
+             * Zoom
+             * @default 1
+             */
+            zoom: number;
+        };
         /** PhotoOut */
         PhotoOut: {
             /** Height */
@@ -1447,7 +1812,9 @@ export interface components {
              *     `dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,
              *     `publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,
              *     `publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,
-             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`;
+             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,
+             *     `publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,
+             *     `photo.too_many`;
              *     any other HTTP status raised by the framework becomes `http.<status>`.
              */
             code: string;
@@ -1527,6 +1894,8 @@ export interface components {
              */
             property_type: "apartment" | "house" | "commercial";
             publication?: components["schemas"]["PropertyPublication"] | null;
+            /** Queued At */
+            queued_at: string | null;
             /** Renovation */
             renovation: string | null;
             /** Rooms */
@@ -1636,6 +2005,8 @@ export interface components {
              * @enum {string}
              */
             property_type: "apartment" | "house" | "commercial";
+            /** Queued At */
+            queued_at: string | null;
             /** Renovation */
             renovation: string | null;
             /** Rooms */
@@ -1667,6 +2038,7 @@ export interface components {
             area_sqm: number | null;
             /** Checked At */
             checked_at: string | null;
+            cover_layout: components["schemas"]["PhotoLayout"];
             /** Cover Url */
             cover_url: string | null;
             /**
@@ -1730,6 +2102,7 @@ export interface components {
             /** Checked At */
             checked_at: string | null;
             contact: components["schemas"]["PublicContact"] | null;
+            cover_layout: components["schemas"]["PhotoLayout"];
             /** Cover Url */
             cover_url: string | null;
             /**
@@ -1743,6 +2116,11 @@ export interface components {
             district: string | null;
             /** Floor */
             floor: number | null;
+            /**
+             * Gallery Frame
+             * @enum {string}
+             */
+            gallery_frame: "4:3" | "3:2" | "16:9" | "1:1";
             /** Is Furnished */
             is_furnished: boolean | null;
             /** Land Area Sotix */
@@ -1752,6 +2130,10 @@ export interface components {
             market: string | null;
             /** Photo Count */
             photo_count: number;
+            /** Photo Layout */
+            photo_layout: {
+                [key: string]: components["schemas"]["PhotoLayout"];
+            };
             /** Photo Urls */
             photo_urls: string[];
             /** Price Usd Minor */
@@ -1879,11 +2261,21 @@ export interface components {
              */
             description: string;
             /**
+             * Gallery Frame
+             * @default 3:2
+             * @enum {string}
+             */
+            gallery_frame: "4:3" | "3:2" | "16:9" | "1:1";
+            /**
              * Location Mode
              * @default area
              * @enum {string}
              */
             location_mode: "area" | "district";
+            /** Photo Layout */
+            photo_layout?: {
+                [key: string]: components["schemas"]["PhotoLayout"];
+            };
             /** Photo Urls */
             photo_urls?: string[];
             /** Price Usd Minor */
@@ -1909,6 +2301,11 @@ export interface components {
             contact_user_id: string | null;
             /** Description */
             description: string;
+            /**
+             * Gallery Frame
+             * @enum {string}
+             */
+            gallery_frame: "4:3" | "3:2" | "16:9" | "1:1";
             /** Hidden Reason */
             hidden_reason: ("inactive" | "removed") | null;
             /**
@@ -1916,6 +2313,10 @@ export interface components {
              * @enum {string}
              */
             location_mode: "area" | "district";
+            /** Photo Layout */
+            photo_layout: {
+                [key: string]: components["schemas"]["PhotoLayout"];
+            };
             /** Photo Urls */
             photo_urls: string[];
             /** Price Usd Minor */
@@ -1946,6 +2347,19 @@ export interface components {
             title: string;
             /** Visible */
             visible: boolean;
+        };
+        /**
+         * QueueAddIn
+         * @description Properties a realtor puts in the call queue (from a property page, or ticked in the list).
+         */
+        QueueAddIn: {
+            /** Property Ids */
+            property_ids: string[];
+        };
+        /** QueueAddOut */
+        QueueAddOut: {
+            /** Added */
+            added: string[];
         };
         /**
          * QueueCountsOut
@@ -1981,6 +2395,8 @@ export interface components {
             /** Market */
             market: string | null;
             owner: components["schemas"]["QueueOwnerOut"];
+            /** Photo Url */
+            photo_url: string | null;
             /** Price Usd */
             price_usd: number;
             /**
@@ -2000,6 +2416,8 @@ export interface components {
              * @enum {string}
              */
             source: "olx" | "telegram" | "manual";
+            /** Source Url */
+            source_url: string | null;
             state: components["schemas"]["QueueStateOut"];
             /** Sub Area */
             sub_area: string;
@@ -2098,7 +2516,7 @@ export interface components {
         /**
          * RequestListingOut
          * @description The listing a request is about, as the CRM shows it (the real price, even if hidden on
-         *     the site).
+         *     the site). A manual listing has no property: the CRM opens it by `publication_id`.
          */
         RequestListingOut: {
             /** Cover Url */
@@ -2108,13 +2526,20 @@ export interface components {
              * @enum {string}
              */
             deal_type: "rent" | "sale";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "property" | "manual";
             /** Price Usd Minor */
             price_usd_minor: number | null;
+            /** Property Id */
+            property_id: string | null;
             /**
-             * Property Id
+             * Publication Id
              * Format: uuid
              */
-            property_id: string;
+            publication_id: string;
             /** Slug */
             slug: string | null;
             /** Title */
@@ -2159,6 +2584,68 @@ export interface components {
              * @enum {string}
              */
             property_type: "apartment" | "house" | "commercial";
+        };
+        /**
+         * SitePublicationRow
+         * @description One listing in the CRM's list of everything on the site: published from a property or
+         *     added by hand. `price_usd_minor` is the real price even when the site hides it.
+         */
+        SitePublicationRow: {
+            /** Contact Name */
+            contact_name: string | null;
+            cover_layout: components["schemas"]["PhotoLayout"];
+            /** Cover Url */
+            cover_url: string | null;
+            /**
+             * Deal Type
+             * @enum {string}
+             */
+            deal_type: "rent" | "sale";
+            /** District */
+            district: string | null;
+            /** Hidden Reason */
+            hidden_reason: ("inactive" | "removed") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "property" | "manual";
+            /** Price Usd Minor */
+            price_usd_minor: number | null;
+            /** Property Id */
+            property_id: string | null;
+            /**
+             * Property Type
+             * @enum {string}
+             */
+            property_type: "apartment" | "house" | "commercial";
+            /** Published At */
+            published_at: string | null;
+            /** Request Count */
+            request_count: number;
+            /** Show Price */
+            show_price: boolean;
+            /** Slug */
+            slug: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "unpublished";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Visible */
+            visible: boolean;
         };
         /** SiteRequestOut */
         SiteRequestOut: {
@@ -2450,7 +2937,9 @@ export interface components {
              *     `dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,
              *     `publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,
              *     `publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,
-             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`;
+             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,
+             *     `publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,
+             *     `photo.too_many`;
              *     any other HTTP status raised by the framework becomes `http.<status>`.
              */
             code: string;
@@ -3885,6 +4374,113 @@ export interface operations {
             };
         };
     };
+    add_to_queue_api_v1_queue_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueAddIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueAddOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_from_queue_api_v1_queue_items__property_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                property_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description unknown property */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     release_queue_item_api_v1_queue__property_id__release_post: {
         parameters: {
             query?: never;
@@ -3981,6 +4577,511 @@ export interface operations {
             };
             /** @description another agent holds this property */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_manual_endpoint_api_v1_site_manual_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPublicationOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_manual_api_v1_site_manual__publication_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPublicationOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description manual listing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_manual_endpoint_api_v1_site_manual__publication_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualPublicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPublicationOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description manual listing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_manual_endpoint_api_v1_site_manual__publication_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description manual listing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    upload_manual_photos_api_v1_site_manual__publication_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_manual_photos_api_v1_site_manual__publication_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPublicationOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description manual listing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_manual_photo_api_v1_site_manual__publication_id__photos_delete: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPublicationOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description manual listing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publish_manual_endpoint_api_v1_site_manual__publication_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualPublicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPublicationOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description manual listing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unpublish_manual_endpoint_api_v1_site_manual__publication_id__unpublish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPublicationOut"];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description manual listing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_site_publications_api_v1_site_publications_get: {
+        parameters: {
+            query?: {
+                status?: ("draft" | "published" | "unpublished") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationRow"][];
+                };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

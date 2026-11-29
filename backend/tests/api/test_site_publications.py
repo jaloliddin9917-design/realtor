@@ -168,3 +168,51 @@ async def test_the_editor_lists_active_realtors_and_the_property_shows_its_site_
         detail["publication"]["status"] == "published" and detail["publication"]["visible"] is True
     )
     assert detail["publication"]["slug"].startswith("yakkasaroy-")
+
+
+async def test_a_draft_shows_photos_whole_in_the_default_frame(
+    client: httpx.AsyncClient, settings: Settings, agent: User, prop: Property
+) -> None:
+    data = (await client.get(url(prop), headers=auth_headers(settings, agent))).json()
+    assert data["photo_layout"] == {} and data["gallery_frame"] == "3:2"
+
+
+async def test_photo_layout_and_gallery_frame_round_trip(
+    client: httpx.AsyncClient, settings: Settings, agent: User, prop: Property
+) -> None:
+    layout = {
+        PHOTOS[0]: {"fit": "cover", "zoom": 1.6, "x": 30, "y": 70},
+        PHOTOS[1]: {"fit": "contain", "zoom": 1, "x": 50, "y": 50},  # the default: not stored
+        PHOTOS[2]: {"fit": "cover", "zoom": 2, "x": 50, "y": 50},  # a photo not chosen: dropped
+    }
+    r = await client.put(
+        url(prop),
+        json=body(agent, photo_layout=layout, gallery_frame="4:3"),
+        headers=auth_headers(settings, agent),
+    )
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["gallery_frame"] == "4:3"
+    assert data["photo_layout"] == {PHOTOS[0]: {"fit": "cover", "zoom": 1.6, "x": 30.0, "y": 70.0}}
+    again = (await client.get(url(prop), headers=auth_headers(settings, agent))).json()
+    assert again["photo_layout"] == data["photo_layout"] and again["gallery_frame"] == "4:3"
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"photo_layout": {PHOTOS[0]: {"fit": "cover", "zoom": 4}}},
+        {"photo_layout": {PHOTOS[0]: {"fit": "stretch"}}},
+        {"photo_layout": {PHOTOS[0]: {"fit": "cover", "x": 120}}},
+        {"gallery_frame": "21:9"},
+    ],
+)
+async def test_an_impossible_layout_or_frame_is_refused(
+    client: httpx.AsyncClient,
+    settings: Settings,
+    agent: User,
+    prop: Property,
+    over: dict[str, Any],
+) -> None:
+    r = await client.put(url(prop), json=body(agent, **over), headers=auth_headers(settings, agent))
+    assert r.status_code == 422 and r.json()["code"] == "validation_error"

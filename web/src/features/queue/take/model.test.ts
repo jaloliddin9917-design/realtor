@@ -9,7 +9,7 @@ const claimed: QueueItem = {
   areaSqm: 54, priceUsd: 450, availability: { status: "unknown", at: new Date().toISOString() },
   owner: { phone: "", classification: "unknown" }, lastActivity: { text: "", at: new Date().toISOString() },
   state: { kind: "mine" }, source: "olx",
-  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null,
+  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null, photoUrl: null, sourceUrl: null,
 };
 
 describe("takeRequested", () => {

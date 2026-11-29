@@ -19,7 +19,7 @@ const META_WITH_FX: Meta = {
 
 const base = {
   id: "p1", status: "active", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54,
-  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
+  price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, queued_at: null, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null,
   first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 2, source_kinds: ["olx", "telegram"],
   probable_owner: { contact_id: "c1", kind: "phone", identifier: "+998908112437", display_name: null, classification: "owner", agency_score: 0.1, confidence: 0.8 },
   photo_url: null, last_status_event: null,
@@ -126,5 +126,23 @@ describe("PropertySidebar", () => {
   it("shows no site badge for a property that is not public", () => {
     mount({ ...base, publication: { status: "published", slug: "yakkasaroy-a1b2c3", visible: false } } as PropertyDetail);
     expect(screen.queryByRole("link", { name: "Saytda" })).not.toBeInTheDocument();
+  });
+
+  it("offers to put the property in the call queue", () => {
+    mount(base);
+    expect(screen.getByRole("button", { name: "Navbatga qo'shish" })).toBeInTheDocument();
+    expect(screen.queryByText("Navbatda")).not.toBeInTheDocument();
+  });
+
+  it("shows a queued property as in the queue, with a way to take it out", () => {
+    mount({ ...base, queued_at: "2026-11-29T08:00:00Z" });
+    expect(screen.getByText("Navbatda")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Navbatdan olish" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Navbatga qo'shish" })).not.toBeInTheDocument();
+  });
+
+  it("offers no queue button for a listing gone from its source", () => {
+    mount({ ...base, source_removed: true });
+    expect(screen.queryByRole("button", { name: "Navbatga qo'shish" })).not.toBeInTheDocument();
   });
 });

@@ -20,6 +20,7 @@ from app.modules.availability.query import (
     QUEUE_PAGE_SIZE,
     RECHECK_DAYS,
     RETRY_HOURS,
+    RETRY_OUTCOMES,
     TAKEN_RECHECK_DAYS,
     assemble_items,
     select_queue,
@@ -150,6 +151,41 @@ async def release(session: AsyncSession, property_id: uuid.UUID, user: User) -> 
         await session.flush()
 
 
+async def enqueue(
+    session: AsyncSession, property_ids: list[uuid.UUID], user: User, now: datetime
+) -> list[uuid.UUID]:
+    """Put properties in the call queue. One already there keeps its place; an unknown id or a
+    property gone from its source is skipped. Returns the ids that were added."""
+    added = await session.scalars(
+        update(Property)
+        .where(
+            Property.id.in_(property_ids),
+            Property.queued_at.is_(None),
+            Property.source_removed.is_(False),
+        )
+        .values(queued_at=now, queued_by=user.id)
+        .returning(Property.id)
+        # keep properties already loaded in this session in step with the row
+        .execution_options(synchronize_session="fetch")
+    )
+    ids = list(added)
+    await session.flush()
+    return ids
+
+
+async def dequeue(session: AsyncSession, property_id: uuid.UUID) -> None:
+    """Take a property out of the queue — any realtor may, the queue is the team's — and drop
+    whatever claim was on it. 404 for an unknown property."""
+    prop = await session.get(Property, property_id)
+    if prop is None:
+        raise ApiError(404, "not_found", "property not found")
+    prop.queued_at = None
+    prop.queued_by = None
+    prop.assigned_agent_id = None
+    prop.assignment_expires_at = None
+    await session.flush()
+
+
 async def log_check(
     session: AsyncSession,
     property_id: uuid.UUID,
@@ -208,6 +244,11 @@ async def log_check(
     # Logging a check always releases the lock back to the open pool.
     prop.assigned_agent_id = None
     prop.assignment_expires_at = None
+    # A clear answer ends the property's turn in the queue; "no answer" and "call back" keep it
+    # there for the Qayta tab.
+    if outcome not in RETRY_OUTCOMES:
+        prop.queued_at = None
+        prop.queued_by = None
 
     check = PropertyCheck(
         property_id=prop.id,

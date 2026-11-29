@@ -5,11 +5,9 @@ hasn't produced data yet — the outreach bot, agents' logged calls — the hone
 zero, never a fabricated figure. `now` is a parameter so tests can freeze it, matching the
 availability service.
 
-The "due for recheck" population reuses the availability service's factored-out
-`due_at_expr()` (`next_check_at`, else last-check + recheck window, else new-listing grace),
-so the dashboard and the agent queue agree on what is due. Unlike the per-agent queue this
-overview keeps source-removed properties (they still need a "confirm it's gone" recheck),
-which is why `RecheckItem` carries `source_removed`.
+The "to check" population is the agents' call queue — the properties realtors put there by
+hand (`availability.query.in_queue`) — so the dashboard and the Navbat screen agree on what
+is waiting for a call, in the same order.
 """
 
 from collections import defaultdict
@@ -20,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.modules.availability.models import PropertyCheck
-from app.modules.availability.query import due_at_expr
+from app.modules.availability.query import in_queue
 from app.modules.dashboard.schemas import (
     AgentToday,
     BotReplies,
@@ -44,7 +42,6 @@ VACANT_OUTCOMES = ("still_available",)
 
 async def _status_counts(session: AsyncSession, now: datetime) -> StatusCounts:
     confirm_cutoff = now - timedelta(days=VACANT_CONFIRM_DAYS)
-    due = due_at_expr()
     # One pass: five conditional counts over the properties table.
     row = (
         await session.execute(
@@ -55,7 +52,7 @@ async def _status_counts(session: AsyncSession, now: datetime) -> StatusCounts:
                 ),
                 func.count().filter(Property.status == "inactive"),
                 func.count().filter(Property.status == "new"),
-                func.count().filter(due <= now),
+                func.count().filter(in_queue()),
             )
         )
     ).one()
@@ -167,14 +164,13 @@ async def _agents_today(session: AsyncSession, now: datetime) -> list[AgentToday
 
 
 async def _unassigned(session: AsyncSession, now: datetime) -> int:
-    due = due_at_expr()
     return int(
         (
             await session.execute(
                 select(func.count())
                 .select_from(Property)
                 .where(
-                    due <= now,
+                    in_queue(),
                     or_(
                         Property.assigned_agent_id.is_(None),
                         Property.assignment_expires_at <= now,
@@ -186,12 +182,12 @@ async def _unassigned(session: AsyncSession, now: datetime) -> int:
 
 
 async def _recheck(session: AsyncSession, now: datetime) -> tuple[int, list[RecheckItem]]:
-    due = due_at_expr()
     total = int(
         (
-            await session.execute(select(func.count()).select_from(Property).where(due <= now))
+            await session.execute(select(func.count()).select_from(Property).where(in_queue()))
         ).scalar_one()
     )
+    turn = func.coalesce(Property.next_check_at, Property.queued_at)
     # Agent name only when the lock is still live; an expired assignment reads as unassigned.
     holder = aliased(User)
     rows = (
@@ -201,8 +197,8 @@ async def _recheck(session: AsyncSession, now: datetime) -> tuple[int, list[Rech
                 holder,
                 (holder.id == Property.assigned_agent_id) & (Property.assignment_expires_at > now),
             )
-            .where(due <= now)
-            .order_by(due.asc(), Property.id)
+            .where(in_queue())
+            .order_by(turn.asc(), Property.id)
             .limit(RECHECK_LIMIT)
         )
     ).all()

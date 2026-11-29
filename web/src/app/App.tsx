@@ -10,14 +10,14 @@ import { PropertiesPage } from "@/pages/properties";
 import { PropertyPage } from "@/pages/property";
 import { QueuePage } from "@/pages/queue";
 import { CallPage } from "@/pages/call";
-import { DuplicatesPage } from "@/pages/duplicates";
-import { BotMonitorPage } from "@/pages/bot-monitor";
 import { SettingsPage } from "@/pages/settings";
 import { AdminSourcesPage } from "@/pages/admin-sources";
 import { SiteHomePage } from "@/pages/site-home";
 import { SiteListingPage } from "@/pages/site-listing";
 import { PublishPage } from "@/pages/publish";
 import { RequestsPage } from "@/pages/requests";
+import { SiteListingsPage } from "@/pages/site-listings";
+import { ManualListingPage } from "@/pages/manual-listing";
 
 export const scope = fork();
 
@@ -34,9 +34,9 @@ export function App() {
         <Route route={authorized.publish} view={PublishPage} />
         <Route route={authorized.queue} view={QueuePage} />
         <Route route={authorized.requests} view={RequestsPage} />
+        <Route route={authorized.siteListings} view={SiteListingsPage} />
+        <Route route={authorized.manualListing} view={ManualListingPage} />
         <Route route={authorized.call} view={CallPage} />
-        <Route route={authorized.duplicates} view={DuplicatesPage} />
-        <Route route={authorized.botMonitor} view={BotMonitorPage} />
         <Route route={authorized.settings} view={SettingsPage} />
         <Route route={authorized.adminSources} view={AdminSourcesPage} />
         <Toaster position="top-right" />

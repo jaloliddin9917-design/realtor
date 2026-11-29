@@ -31,8 +31,7 @@ export interface QueueItem {
   id: string;
   propertyId: string;
   district: string;
-  /** Micro-district / street — not in the eventual API's flat fields, but every real Tashkent
-   * address carries one (see the mockup's "Chilonzor, Qatortol"), so it stays for demo fidelity. */
+  /** Micro-district / street from the ad's address ("Qatortol") — empty when the ad names none. */
   subArea: string;
   rooms: number | null;
   floor: number | null;
@@ -49,6 +48,10 @@ export interface QueueItem {
   subtypes: string[];
   landAreaSotix: number | null;
   market: string | null;
+  /** The property's first photo, ready to load. */
+  photoUrl: string | null;
+  /** The ad at its source (a live one first) — where the agent sees the number when we have none. */
+  sourceUrl: string | null;
 }
 
 const MINUTE = 60_000;
@@ -63,8 +66,8 @@ const hoursFromNow = (n: number): string => new Date(Date.now() + n * HOUR).toIS
  * than drifting stale the day after this file was written.
  */
 /** Every mock item is a rent apartment — the segment all of these fixtures were written for. */
-const RENT_APARTMENT: Pick<QueueItem, "propertyType" | "dealType" | "subtypes" | "landAreaSotix" | "market"> = {
-  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null,
+const RENT_APARTMENT: Pick<QueueItem, "propertyType" | "dealType" | "subtypes" | "landAreaSotix" | "market" | "photoUrl" | "sourceUrl"> = {
+  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null, photoUrl: null, sourceUrl: null,
 };
 
 function buildMockQueue(): QueueItem[] {
@@ -206,6 +209,8 @@ function mapItem(o: QueueItemOut): QueueItem {
     subtypes: o.subtypes,
     landAreaSotix: o.land_area_sotix,
     market: o.market,
+    photoUrl: o.photo_url,
+    sourceUrl: o.source_url,
   };
 }
 
@@ -251,6 +256,18 @@ export function fetchQueue({ scope, deal, type, offset }: QueueQuery): Promise<Q
 /** Claim the item as mine for the next four hours; rejects 409 `queue.locked` if another agent holds it. */
 export function takeItem(id: string): Promise<QueueItem> {
   return unwrap(api.POST("/api/v1/queue/{property_id}/take", { params: { path: { property_id: id } } })).then(mapItem);
+}
+
+/** Put properties in the team's call queue — nothing enters it on its own. Answers the ids that
+ * were new to it: ones already queued keep their place, and a listing gone from its source is
+ * skipped. */
+export function addToQueue(ids: string[]): Promise<string[]> {
+  return unwrap(api.POST("/api/v1/queue/items", { body: { property_ids: ids } })).then((r) => r.added);
+}
+
+/** Take a property out of the queue; whatever claim was on it goes too. */
+export function removeFromQueue(id: string): Promise<void> {
+  return unwrap(api.DELETE("/api/v1/queue/items/{property_id}", { params: { path: { property_id: id } } })).then(() => undefined);
 }
 
 /** Release my claim back to the open pool (also happens server-side when a call is logged). */

@@ -6,6 +6,7 @@ import type { PublicCard } from "@/entities/site";
 import { dealKey, districtKey } from "@/shared/i18n";
 import { cn, formatDate, formatUsdFromMinor } from "@/shared/lib";
 import { routes } from "@/shared/router";
+import { PhotoFrame } from "@/shared/ui/photo-frame";
 
 /** One published listing: cover, deal, price (or "Narxi kelishiladi"), the realtor's title, the
  * district and facts, and when it was last checked as available. */
@@ -19,7 +20,7 @@ export function SiteCard({ card }: { card: PublicCard }) {
     <Link to={routes.siteListing} params={{ slug: card.slug }} className="flex flex-col overflow-hidden rounded-[14px] border border-line bg-surface text-ink no-underline transition-shadow hover:shadow-md">
       <div className="relative aspect-[4/3] bg-surface-soft">
         {card.cover_url
-          ? <img src={card.cover_url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+          ? <PhotoFrame src={card.cover_url} alt="" loading="lazy" layout={card.cover_layout} className="absolute inset-0" />
           : <div className="absolute inset-0 flex items-center justify-center text-muted-foreground"><ImageOff className="size-8" aria-hidden="true" /></div>}
         <span className={cn("absolute left-3 top-3 rounded-full px-2.5 py-1 text-[13px] font-bold", card.deal_type === "rent" ? "bg-accent text-accent-foreground" : "bg-agent-bg text-agent")}>{t(dealKey(card.deal_type))}</span>
         {card.photo_count > 0 && (

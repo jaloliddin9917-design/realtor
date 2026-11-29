@@ -52,13 +52,13 @@ describe("AppLayout", () => {
     expect(screen.getByRole("group", { name: "language" })).toBeInTheDocument();
   });
 
-  it("puts the four daily screens and Menyu in the phone tab bar, lighting the open one", async () => {
+  it("puts the daily screens and Menyu in the phone tab bar, lighting the open one", async () => {
     await mount(agent);
     const tabs = tabBar();
     expect(within(tabs).getByRole("link", { name: "Asosiy" })).toHaveAttribute("href", "/dashboard");
     expect(within(tabs).getByRole("link", { name: "Obyektlar" })).toHaveAttribute("href", "/properties");
     expect(within(tabs).getByRole("link", { name: "Navbat" })).toHaveAttribute("href", "/queue");
-    expect(within(tabs).getByRole("link", { name: "Dublikatlar" })).toHaveAttribute("href", "/duplicates");
+    expect(within(tabs).queryByRole("link", { name: "Dublikatlar" })).not.toBeInTheDocument();
     expect(within(tabs).getByRole("link", { name: "Obyektlar" })).toHaveAttribute("aria-current", "page");
     expect(within(tabs).getByRole("link", { name: "Navbat" })).not.toHaveAttribute("aria-current");
     expect(within(tabs).getByRole("button", { name: "Menyu" })).toBeInTheDocument();
@@ -69,7 +69,8 @@ describe("AppLayout", () => {
     await userEvent.click(within(tabBar()).getByRole("button", { name: "Menyu" }));
     const menu = screen.getByRole("dialog", { name: "Menyu" });
     expect(within(menu).getByText("Aziz")).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: "Xabarlar" })).toHaveAttribute("href", "/bot");
+    expect(within(menu).getByRole("link", { name: "Sayt e'lonlari" })).toHaveAttribute("href", "/site/listings");
+    expect(within(menu).queryByRole("link", { name: "Xabarlar" })).not.toBeInTheDocument();
     expect(within(menu).getByRole("link", { name: "Manbalar" })).toHaveAttribute("href", "/admin/sources");
     expect(within(menu).getByRole("link", { name: "Sozlamalar" })).toHaveAttribute("href", "/settings");
     expect(within(menu).getByRole("group", { name: "language" })).toBeInTheDocument();
@@ -80,7 +81,7 @@ describe("AppLayout", () => {
     await mount(agent);
     await userEvent.click(within(tabBar()).getByRole("button", { name: "Menyu" }));
     const menu = screen.getByRole("dialog", { name: "Menyu" });
-    expect(within(menu).getByRole("link", { name: "Xabarlar" })).toBeInTheDocument();
+    expect(within(menu).getByRole("link", { name: "So'rovlar" })).toBeInTheDocument();
     expect(within(menu).queryByRole("link", { name: "Manbalar" })).not.toBeInTheDocument();
     expect(within(menu).queryByRole("link", { name: "Sozlamalar" })).not.toBeInTheDocument();
   });

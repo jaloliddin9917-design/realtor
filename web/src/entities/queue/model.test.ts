@@ -7,7 +7,7 @@ const base: QueueItem = {
   areaSqm: 54, priceUsd: 450, availability: { status: "unknown", at: new Date().toISOString() },
   owner: { phone: "", classification: "unknown" }, lastActivity: { text: "", at: new Date().toISOString() },
   state: { kind: "new" }, source: "olx",
-  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null,
+  propertyType: "apartment", dealType: "rent", subtypes: [], landAreaSotix: null, market: null, photoUrl: null, sourceUrl: null,
 };
 const item = (over: Partial<QueueItem>): QueueItem => ({ ...base, ...over });
 const page = (items: QueueItem[]): QueuePage => ({ items, counts: { today: items.length, retry: 0, all: items.length } });

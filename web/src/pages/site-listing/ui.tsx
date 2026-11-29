@@ -9,6 +9,7 @@ import { RequestForm } from "@/features/site/request-form";
 import { buildingTypeKey, dealKey, districtKey, marketKey, propertyTypeKey, renovationKey, subtypeKey } from "@/shared/i18n";
 import { cn, formatDate, formatMoney, formatPhone, formatUsdFromMinor } from "@/shared/lib";
 import { routes } from "@/shared/router";
+import { FRAME_CLASS, PhotoFrame } from "@/shared/ui/photo-frame";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { SiteLayout, useBrand } from "@/widgets/site-layout";
 
@@ -98,9 +99,9 @@ export function SiteListingPage() {
         <div className="flex flex-wrap items-start gap-8">
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
             <div className="flex flex-col gap-2.5">
-              <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-surface-soft">
+              <div className={cn("relative overflow-hidden rounded-2xl bg-surface-soft", FRAME_CLASS[listing.gallery_frame] ?? FRAME_CLASS["3:2"])}>
                 {current
-                  ? <img src={current} alt={t("site.listing.photo", { n: photo + 1 })} className="absolute inset-0 size-full object-cover" />
+                  ? <PhotoFrame key={current} src={current} alt={t("site.listing.photo", { n: photo + 1 })} layout={listing.photo_layout[current]} className="absolute inset-0" />
                   : <div className="absolute inset-0 flex items-center justify-center text-muted-foreground"><ImageOff className="size-10" aria-hidden="true" /></div>}
                 {photos.length > 1 && (
                   <>

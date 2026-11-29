@@ -1,10 +1,12 @@
+import { Link } from "atomic-router-react";
 import { useUnit } from "effector-react";
 import { useTranslation } from "react-i18next";
 import { $counts, $dealFilter, $items, $queuePending, $scope, $typeFilter, dealFilterChanged, fetchMoreFx, moreRequested, scopeChanged, typeFilterChanged, type QueueDealFilter, type QueueScope, type QueueTypeFilter } from "@/entities/queue";
 import { $user } from "@/entities/session";
 import { dealKey, propertyTypeKey } from "@/shared/i18n";
 import { cn, formatDayHeading } from "@/shared/lib";
-import { Button } from "@/shared/ui/button";
+import { routes } from "@/shared/router";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AppLayout } from "@/widgets/app-layout";
 import { QueueCard } from "./ui/QueueCard";
@@ -71,7 +73,15 @@ export function QueuePage() {
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-card" />)}
         </div>
       ) : items.length === 0 ? (
-        <p className="p-6 text-center text-muted-foreground">{t("app.empty")}</p>
+        counts.all === 0
+          // nothing is queued at all: the queue is filled by hand, so say where from
+          ? (
+            <div className="flex flex-col items-center gap-3 p-6 text-center">
+              <p className="max-w-md text-muted-foreground">{t("queue.empty")}</p>
+              <Link to={routes.properties} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>{t("queue.emptyLink")}</Link>
+            </div>
+          )
+          : <p className="p-6 text-center text-muted-foreground">{t("app.empty")}</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => <QueueCard key={item.id} item={item} />)}

@@ -9,7 +9,13 @@ export const fetchPropertiesFx = createEffect(fetchProperties);
 export const fetchPropertyFx = createEffect(fetchProperty);
 export const fetchPinsFx = createEffect(fetchPins);
 
-export const $page = createStore<PropertyPage | null>(null).on(fetchPropertiesFx.doneData, (_, p) => p);
+/** Properties went into (`queuedAt` set) or out of (`null`) the call queue — the list and the open
+ * detail show it without a refetch. */
+export const queuedChanged = createEvent<{ ids: string[]; queuedAt: string | null }>();
+
+export const $page = createStore<PropertyPage | null>(null)
+  .on(fetchPropertiesFx.doneData, (_, p) => p)
+  .on(queuedChanged, (p, { ids, queuedAt }) => (p ? { ...p, items: p.items.map((r) => (ids.includes(r.id) ? { ...r, queued_at: queuedAt } : r)) } : p));
 export const $rows = $page.map((p) => p?.items ?? []);
 export const $total = $page.map((p) => p?.total ?? 0);
 /** Properties per type under the current filters minus the type — the counts on the type chips. */
@@ -60,6 +66,7 @@ export const $detail = createStore<PropertyDetail | null>(null)
           status_events: [event, ...d.status_events.filter((e) => e.id !== event.id)],
         }
       : d)
+  .on(queuedChanged, (d, { ids, queuedAt }) => (d && ids.includes(d.id) ? { ...d, queued_at: queuedAt } : d))
   .reset(detailCleared);
 export const $detailPending = fetchPropertyFx.pending;
 

@@ -90,7 +90,7 @@ _SORTS: dict[str, tuple[Any, ...]] = {
 
 # The property's first photo as a ready-to-load URL: the source CDN URL when known (hotlinked),
 # else the re-hosted path under PHOTO_URL_PREFIX — the SQL twin of settings.photo_display_url.
-def _first_photo() -> Any:
+def first_photo() -> Any:
     return (
         select(
             # literal_column, not literal(): a bound param here collides with the subquery's
@@ -178,7 +178,7 @@ def _filtered(stmt: Select[Any], f: PropertyFilters) -> Select[Any]:
             select(Listing.property_id)
             .join(ListingPhoto, ListingPhoto.listing_id == Listing.id)
             # a photo counts if it can be displayed at all — re-hosted (storage_key) OR
-            # hotlinked from the source CDN (source_url); mirrors _first_photo's WHERE.
+            # hotlinked from the source CDN (source_url); mirrors first_photo's WHERE.
             .where(or_(ListingPhoto.storage_key.is_not(None), ListingPhoto.source_url.is_not(None)))
         )
         stmt = stmt.where(Property.id.in_(has_photo))
@@ -245,7 +245,7 @@ def select_rows(f: PropertyFilters, *, count: bool) -> Select[Any]:
                 stats.c.source_kinds,
                 Owner,
                 PropertyStatusEvent,
-                _first_photo().label("photo_key"),
+                first_photo().label("photo_key"),
             )
             .options(defer(Property.search_vector))
             .select_from(Property)
@@ -321,6 +321,7 @@ def row_from(
         price_usd_min_minor=prop.price_usd_min_minor,
         source_removed=prop.source_removed,
         needs_recheck=prop.needs_recheck,
+        queued_at=prop.queued_at,
         first_seen_at=prop.first_seen_at,
         last_seen_at=prop.last_seen_at,
         listing_count=listing_count,

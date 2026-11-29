@@ -16,11 +16,20 @@ from app.modules.availability.query import QUEUE_PAGE_SIZE, queue_counts
 from app.modules.availability.schemas import (
     CallLogIn,
     CheckOut,
+    QueueAddIn,
+    QueueAddOut,
     QueueItemOut,
     QueuePageOut,
     QueueScope,
 )
-from app.modules.availability.service import build_queue, log_check, release, take
+from app.modules.availability.service import (
+    build_queue,
+    dequeue,
+    enqueue,
+    log_check,
+    release,
+    take,
+)
 from app.modules.listings.schemas import DealType, PropertyType
 
 router = APIRouter(tags=["queue"])
@@ -52,6 +61,31 @@ async def get_queue(
     )
     counts = await queue_counts(session, now, deal=deal, property_type=property_type)
     return QueuePageOut(items=items, counts=counts)
+
+
+@router.post("/queue/items", response_model=QueueAddOut, responses=PROBLEM_422)
+async def add_to_queue(body: QueueAddIn, session: SessionDep, user: CurrentUser) -> QueueAddOut:
+    """Put properties in the team's call queue (by hand: nothing enters it on its own). Ones
+    already queued keep their place; unknown ids and properties gone from their source are
+    skipped."""
+    added = await enqueue(session, body.property_ids, user, datetime.now(UTC))
+    await session.commit()
+    return QueueAddOut(added=added)
+
+
+@router.delete(
+    "/queue/items/{property_id}",
+    status_code=204,
+    response_class=Response,
+    responses={404: _UNKNOWN_PROPERTY, **PROBLEM_422},
+)
+async def remove_from_queue(
+    property_id: uuid.UUID, session: SessionDep, user: CurrentUser
+) -> Response:
+    """Take a property out of the queue, dropping whatever claim was on it."""
+    await dequeue(session, property_id)
+    await session.commit()
+    return Response(status_code=204)
 
 
 @router.post(

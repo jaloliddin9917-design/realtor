@@ -4,12 +4,13 @@ import { $districts } from "@/entities/meta";
 import { $detail } from "@/entities/property";
 import { $sessionChecked, $tokens, sessionRestored } from "@/entities/session";
 import { $lang } from "@/features/i18n/switch-language";
+import { $manual, deleteFx as manualDeletedFx, saveFx as manualSaveFx } from "@/features/publication/manual-edit";
 import { i18n } from "@/shared/i18n";
 import { router, routes } from "@/shared/router";
 import { authorized } from "./router";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-const detailFor = (id: string) => ({ id, status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
+const detailFor = (id: string) => ({ id, status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, queued_at: null, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
 
 describe("auth guard", () => {
   it("sends an anonymous visitor from /properties to /login", async () => {
@@ -113,7 +114,7 @@ describe("auth guard", () => {
     const scope = fork({ values: [[$tokens, { access: "a", refresh: "r" }]] });
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     vi.stubGlobal("fetch", vi.fn(async (req: Request) => {
-      if (req.url.includes("/api/v1/properties/p1")) return json({ id: "p1", status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
+      if (req.url.includes("/api/v1/properties/p1")) return json({ id: "p1", status: "new", district: "chilonzor", rooms: 2, floor: 3, total_floors: 9, area_sqm: 54, price_usd_min_minor: 45000, source_removed: false, needs_recheck: false, queued_at: null, property_type: "apartment", deal_type: "rent", land_area_sotix: null, subtypes: [], market: null, first_seen_at: "2026-08-12T09:00:00Z", last_seen_at: "2026-08-29T12:40:00Z", listing_count: 1, source_kinds: ["olx"], probable_owner: null, photo_url: null, last_status_event: null, listings: [], status_events: [], duplicates: [] });
       if (req.url.includes("/api/v1/properties")) return json({ items: [], total: 0, page: 1, page_size: 20 });
       if (req.url.includes("/api/v1/meta")) return json({ districts: [], statuses: [], source_kinds: [], contact_classifications: [] });
       return json({ id: "u", phone: "+998900000001", name: "A", role: "agent", locale: "uz" });
@@ -242,5 +243,39 @@ describe("public site", () => {
     vi.stubGlobal("fetch", publicFetch([]));
     await allSettled(router.setHistory, { scope, params: createMemoryHistory({ initialEntries: ["/"] }) });
     expect(scope.getState($lang)).toBe("zh");
+  });
+});
+
+describe("hand-made site listings", () => {
+  it("opens a blank editor without a draft, names the draft on its first save, and lists again after a delete", async () => {
+    const manual = {
+      id: "m9", status: "draft", slug: null, title: "Kvartira", description: "", deal_type: "rent", property_type: "apartment", subtypes: [], district: null, rooms: null,
+      area_sqm: null, floor: null, total_floors: null, land_area_sotix: null, photo_urls: [], available_photos: [], photo_layout: {}, gallery_frame: "3:2",
+      show_price: true, price_usd_minor: null, contact_user_id: "u", source_note: "", owner_contact: "", published_at: null, visible: false, request_count: 0,
+      created_at: "2026-11-28T09:00:00Z", created_by_name: "A",
+    };
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: Request | string) => {
+      const request = typeof input === "string" ? new Request(new URL(input, "http://localhost")) : input;
+      const path = new URL(request.url, "http://localhost").pathname;
+      if (path.includes("/site/")) calls.push(`${request.method} ${path}`);
+      if (path.endsWith("/site/publications") || path.endsWith("/site/realtors")) return json([]);
+      if (path.endsWith("/site/manual") && request.method === "POST") return new Response(JSON.stringify(manual), { status: 201, headers: { "content-type": "application/json" } });
+      if (path.endsWith("/site/manual/m9") && request.method === "DELETE") return new Response(null, { status: 204 });
+      if (path.endsWith("/site/manual/m9")) return json(manual);
+      return json({ id: "u", phone: "+998900000001", name: "A", role: "agent", locale: "uz" });
+    }));
+    const scope = fork({ values: [[$tokens, { access: "a", refresh: "r" }]] });
+    const history = createMemoryHistory({ initialEntries: ["/site/listings/new"] });
+    await allSettled(router.setHistory, { scope, params: history });
+    expect(scope.getState(authorized.manualListing.$isOpened)).toBe(true);
+    expect(scope.getState($manual)).toMatchObject({ id: "", status: "draft" });
+    expect(calls.filter((c) => c.includes("/site/manual"))).toEqual([]); // opening made nothing
+    await allSettled(manualSaveFx, { scope, params: { id: null, body: { title: "Kvartira" } as never } });
+    expect(calls.filter((c) => c.includes("/site/manual"))).toEqual(["POST /api/v1/site/manual", "PUT /api/v1/site/manual/m9"]);
+    expect(history.location.pathname).toBe("/site/listings/m9");
+    expect(calls.filter((c) => c === "GET /api/v1/site/manual/m9")).toEqual([]); // the editor was not reopened
+    await allSettled(manualDeletedFx, { scope, params: "m9" });
+    expect(history.location.pathname).toBe("/site/listings");
   });
 });

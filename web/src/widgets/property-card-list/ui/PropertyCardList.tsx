@@ -18,9 +18,17 @@ const pill = (className: string) => cn("inline-flex items-center whitespace-nowr
  * (see `pages/properties`; `PropertyTable`'s dense columns are retired). `className` lets a
  * caller override the responsive column count — used by the map view's narrower cards column,
  * which stays single-column regardless of viewport width. `showType` names each card's type on
- * its photo — for the mixed "Hammasi" list.
+ * its photo — for the mixed "Hammasi" list. With `onToggle`, each card gets a tick box (outside
+ * its link, over the photo's corner) for putting several properties in the call queue at once —
+ * not on one gone from its source, which the queue skips.
  */
-export function PropertyCardList({ rows, className, showType = false }: { rows: PropertyRow[]; className?: string; showType?: boolean }) {
+export function PropertyCardList({ rows, className, showType = false, selected = [], onToggle }: {
+  rows: PropertyRow[];
+  className?: string;
+  showType?: boolean;
+  selected?: string[];
+  onToggle?: (id: string) => void;
+}) {
   const { t, i18n } = useTranslation();
   const fx = useUnit($meta)?.fx ?? null;
   return (
@@ -32,8 +40,15 @@ export function PropertyCardList({ rows, className, showType = false }: { rows: 
           : null;
         const perSqm = pricePerSqm(row, row.price_usd_min_minor, t);
         return (
+          <div key={row.id} className="relative">
+          {onToggle && !row.source_removed && (
+            // phones: the compact row's free bottom-right corner (its top-right holds the title);
+            // from sm: the photo's top-right corner
+            <label className="absolute bottom-2 right-2 z-10 flex size-9 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/90 shadow-sm sm:bottom-auto sm:top-2">
+              <input type="checkbox" checked={selected.includes(row.id)} onChange={() => onToggle(row.id)} aria-label={t("queue.select")} className="size-[18px] accent-primary" />
+            </label>
+          )}
           <Link
-            key={row.id}
             to={routes.property}
             params={{ id: row.id }}
             className="flex flex-row gap-3 overflow-hidden rounded-card border border-line bg-surface p-2 text-ink transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg sm:flex-col sm:gap-0 sm:p-0"
@@ -67,12 +82,14 @@ export function PropertyCardList({ rows, className, showType = false }: { rows: 
               </div>
               <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
                 <StatusPill status={row.status} deal={row.deal_type} />
+                {row.queued_at && <span className={pill("bg-accent text-accent-foreground")}>{t("queue.inQueue")}</span>}
                 {row.needs_recheck && <span className={pill("bg-bg text-muted-foreground")}>{t("properties.needsRecheck")}</span>}
                 {row.source_removed && <span className={pill("bg-status-new-bg text-status-new")}>{t("properties.removedBadge")}</span>}
               </div>
               <OwnerBadge owner={row.probable_owner} />
             </div>
           </Link>
+          </div>
         );
       })}
     </div>

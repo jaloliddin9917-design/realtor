@@ -264,6 +264,23 @@
         "title": "Body_add_listing_by_form_api_v1_listings_manual_form_post",
         "type": "object"
       },
+      "Body_upload_manual_photos_api_v1_site_manual__publication_id__photos_post": {
+        "properties": {
+          "photos": {
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "type": "string"
+            },
+            "title": "Photos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "photos"
+        ],
+        "title": "Body_upload_manual_photos_api_v1_site_manual__publication_id__photos_post",
+        "type": "object"
+      },
       "BotReplies": {
         "properties": {
           "answered": {
@@ -1477,6 +1494,458 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "ManualPublicationIn": {
+        "description": "A listing a realtor found on another site and puts on ours by hand: everything the\npublic page shows is typed here. `title` may stay empty in a draft (publishing needs it);\n`source_note` (where it was found) and `owner_contact` (whom to call) stay in the CRM.",
+        "properties": {
+          "area_sqm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Sqm"
+          },
+          "contact_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact User Id"
+          },
+          "deal_type": {
+            "default": "rent",
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "maximum": 150.0,
+                "minimum": -3.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "gallery_frame": {
+            "default": "3:2",
+            "enum": [
+              "4:3",
+              "3:2",
+              "16:9",
+              "1:1"
+            ],
+            "title": "Gallery Frame",
+            "type": "string"
+          },
+          "land_area_sotix": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Area Sotix"
+          },
+          "owner_contact": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Owner Contact",
+            "type": "string"
+          },
+          "photo_layout": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PhotoLayout"
+            },
+            "title": "Photo Layout",
+            "type": "object"
+          },
+          "photo_urls": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Photo Urls",
+            "type": "array"
+          },
+          "price_usd_minor": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd Minor"
+          },
+          "property_type": {
+            "default": "apartment",
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "rooms": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rooms"
+          },
+          "show_price": {
+            "default": true,
+            "title": "Show Price",
+            "type": "boolean"
+          },
+          "source_note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Source Note",
+            "type": "string"
+          },
+          "subtypes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Subtypes",
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Title",
+            "type": "string"
+          },
+          "total_floors": {
+            "anyOf": [
+              {
+                "maximum": 150.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Floors"
+          }
+        },
+        "title": "ManualPublicationIn",
+        "type": "object"
+      },
+      "ManualPublicationOut": {
+        "description": "The manual listing's editor state. `available_photos` are the photos uploaded for it.",
+        "properties": {
+          "area_sqm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Sqm"
+          },
+          "available_photos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Photos",
+            "type": "array"
+          },
+          "contact_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact User Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "deal_type": {
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "gallery_frame": {
+            "enum": [
+              "4:3",
+              "3:2",
+              "16:9",
+              "1:1"
+            ],
+            "title": "Gallery Frame",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "land_area_sotix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Area Sotix"
+          },
+          "owner_contact": {
+            "title": "Owner Contact",
+            "type": "string"
+          },
+          "photo_layout": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PhotoLayout"
+            },
+            "title": "Photo Layout",
+            "type": "object"
+          },
+          "photo_urls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Photo Urls",
+            "type": "array"
+          },
+          "price_usd_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd Minor"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "request_count": {
+            "title": "Request Count",
+            "type": "integer"
+          },
+          "rooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rooms"
+          },
+          "show_price": {
+            "title": "Show Price",
+            "type": "boolean"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "source_note": {
+            "title": "Source Note",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "unpublished"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subtypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subtypes",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_floors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Floors"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "slug",
+          "title",
+          "description",
+          "deal_type",
+          "property_type",
+          "subtypes",
+          "district",
+          "rooms",
+          "area_sqm",
+          "floor",
+          "total_floors",
+          "land_area_sotix",
+          "photo_urls",
+          "available_photos",
+          "photo_layout",
+          "gallery_frame",
+          "show_price",
+          "price_usd_minor",
+          "contact_user_id",
+          "source_note",
+          "owner_contact",
+          "published_at",
+          "visible",
+          "request_count",
+          "created_at",
+          "created_by_name"
+        ],
+        "title": "ManualPublicationOut",
+        "type": "object"
+      },
       "ManualResult": {
         "properties": {
           "created": {
@@ -1921,6 +2390,43 @@
         "title": "OwnerOut",
         "type": "object"
       },
+      "PhotoLayout": {
+        "description": "How one photo sits in its frame on the site. `contain` (the default) shows the whole\nphoto and ignores the rest; `cover` fills the frame, scaled by `zoom` around the point\n(`x`, `y`), in percent of the photo's width and height.",
+        "properties": {
+          "fit": {
+            "default": "contain",
+            "enum": [
+              "contain",
+              "cover"
+            ],
+            "title": "Fit",
+            "type": "string"
+          },
+          "x": {
+            "default": 50.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "default": 50.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          },
+          "zoom": {
+            "default": 1.0,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Zoom",
+            "type": "number"
+          }
+        },
+        "title": "PhotoLayout",
+        "type": "object"
+      },
       "PhotoOut": {
         "properties": {
           "height": {
@@ -2197,7 +2703,7 @@
         "description": "The body of every error response, sent as `application/problem+json`.",
         "properties": {
           "code": {
-            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
+            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,\n`publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,\n`photo.too_many`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
             "title": "Code",
             "type": "string"
           },
@@ -2457,6 +2963,18 @@
               }
             ]
           },
+          "queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queued At"
+          },
           "renovation": {
             "anyOf": [
               {
@@ -2555,6 +3073,7 @@
           "price_usd_min_minor",
           "source_removed",
           "needs_recheck",
+          "queued_at",
           "first_seen_at",
           "last_seen_at",
           "listing_count",
@@ -2854,6 +3373,18 @@
             "title": "Property Type",
             "type": "string"
           },
+          "queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queued At"
+          },
           "renovation": {
             "anyOf": [
               {
@@ -2945,6 +3476,7 @@
           "price_usd_min_minor",
           "source_removed",
           "needs_recheck",
+          "queued_at",
           "first_seen_at",
           "last_seen_at",
           "listing_count",
@@ -2986,6 +3518,9 @@
               }
             ],
             "title": "Checked At"
+          },
+          "cover_layout": {
+            "$ref": "#/components/schemas/PhotoLayout"
           },
           "cover_url": {
             "anyOf": [
@@ -3110,6 +3645,7 @@
           "slug",
           "title",
           "cover_url",
+          "cover_layout",
           "photo_count",
           "deal_type",
           "property_type",
@@ -3205,6 +3741,9 @@
               }
             ]
           },
+          "cover_layout": {
+            "$ref": "#/components/schemas/PhotoLayout"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -3249,6 +3788,16 @@
               }
             ],
             "title": "Floor"
+          },
+          "gallery_frame": {
+            "enum": [
+              "4:3",
+              "3:2",
+              "16:9",
+              "1:1"
+            ],
+            "title": "Gallery Frame",
+            "type": "string"
           },
           "is_furnished": {
             "anyOf": [
@@ -3296,6 +3845,13 @@
           "photo_count": {
             "title": "Photo Count",
             "type": "integer"
+          },
+          "photo_layout": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PhotoLayout"
+            },
+            "title": "Photo Layout",
+            "type": "object"
           },
           "photo_urls": {
             "items": {
@@ -3393,6 +3949,7 @@
           "slug",
           "title",
           "cover_url",
+          "cover_layout",
           "photo_count",
           "deal_type",
           "property_type",
@@ -3408,6 +3965,8 @@
           "published_at",
           "description",
           "photo_urls",
+          "photo_layout",
+          "gallery_frame",
           "building_type",
           "renovation",
           "is_furnished",
@@ -3629,6 +4188,17 @@
             "title": "Description",
             "type": "string"
           },
+          "gallery_frame": {
+            "default": "3:2",
+            "enum": [
+              "4:3",
+              "3:2",
+              "16:9",
+              "1:1"
+            ],
+            "title": "Gallery Frame",
+            "type": "string"
+          },
           "location_mode": {
             "default": "area",
             "enum": [
@@ -3637,6 +4207,13 @@
             ],
             "title": "Location Mode",
             "type": "string"
+          },
+          "photo_layout": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PhotoLayout"
+            },
+            "title": "Photo Layout",
+            "type": "object"
           },
           "photo_urls": {
             "items": {
@@ -3702,6 +4279,16 @@
             "title": "Description",
             "type": "string"
           },
+          "gallery_frame": {
+            "enum": [
+              "4:3",
+              "3:2",
+              "16:9",
+              "1:1"
+            ],
+            "title": "Gallery Frame",
+            "type": "string"
+          },
           "hidden_reason": {
             "anyOf": [
               {
@@ -3724,6 +4311,13 @@
             ],
             "title": "Location Mode",
             "type": "string"
+          },
+          "photo_layout": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PhotoLayout"
+            },
+            "title": "Photo Layout",
+            "type": "object"
           },
           "photo_urls": {
             "items": {
@@ -3826,12 +4420,51 @@
           "property_price_usd_minor",
           "contact_user_id",
           "location_mode",
+          "photo_layout",
+          "gallery_frame",
           "published_at",
           "visible",
           "hidden_reason",
           "request_count"
         ],
         "title": "PublicationOut",
+        "type": "object"
+      },
+      "QueueAddIn": {
+        "description": "Properties a realtor puts in the call queue (from a property page, or ticked in the list).",
+        "properties": {
+          "property_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Property Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "property_ids"
+        ],
+        "title": "QueueAddIn",
+        "type": "object"
+      },
+      "QueueAddOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "title": "QueueAddOut",
         "type": "object"
       },
       "QueueCountsOut": {
@@ -3936,6 +4569,17 @@
           "owner": {
             "$ref": "#/components/schemas/QueueOwnerOut"
           },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
           "price_usd": {
             "title": "Price Usd",
             "type": "integer"
@@ -3973,6 +4617,17 @@
             ],
             "title": "Source",
             "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
           },
           "state": {
             "$ref": "#/components/schemas/QueueStateOut"
@@ -4019,7 +4674,9 @@
           "deal_type",
           "land_area_sotix",
           "subtypes",
-          "market"
+          "market",
+          "photo_url",
+          "source_url"
         ],
         "title": "QueueItemOut",
         "type": "object"
@@ -4253,7 +4910,7 @@
         "type": "object"
       },
       "RequestListingOut": {
-        "description": "The listing a request is about, as the CRM shows it (the real price, even if hidden on\nthe site).",
+        "description": "The listing a request is about, as the CRM shows it (the real price, even if hidden on\nthe site). A manual listing has no property: the CRM opens it by `publication_id`.",
         "properties": {
           "cover_url": {
             "anyOf": [
@@ -4274,6 +4931,14 @@
             "title": "Deal Type",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "property",
+              "manual"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "price_usd_minor": {
             "anyOf": [
               {
@@ -4286,8 +4951,20 @@
             "title": "Price Usd Minor"
           },
           "property_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          },
+          "publication_id": {
             "format": "uuid",
-            "title": "Property Id",
+            "title": "Publication Id",
             "type": "string"
           },
           "slug": {
@@ -4307,6 +4984,8 @@
           }
         },
         "required": [
+          "publication_id",
+          "kind",
           "property_id",
           "slug",
           "title",
@@ -4420,6 +5099,191 @@
           "count"
         ],
         "title": "SegmentCount",
+        "type": "object"
+      },
+      "SitePublicationRow": {
+        "description": "One listing in the CRM's list of everything on the site: published from a property or\nadded by hand. `price_usd_minor` is the real price even when the site hides it.",
+        "properties": {
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "cover_layout": {
+            "$ref": "#/components/schemas/PhotoLayout"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "deal_type": {
+            "enum": [
+              "rent",
+              "sale"
+            ],
+            "title": "Deal Type",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "hidden_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "inactive",
+                  "removed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Reason"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "property",
+              "manual"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "price_usd_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd Minor"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          },
+          "property_type": {
+            "enum": [
+              "apartment",
+              "house",
+              "commercial"
+            ],
+            "title": "Property Type",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "request_count": {
+            "title": "Request Count",
+            "type": "integer"
+          },
+          "show_price": {
+            "title": "Show Price",
+            "type": "boolean"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "unpublished"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "property_id",
+          "status",
+          "slug",
+          "title",
+          "cover_url",
+          "cover_layout",
+          "deal_type",
+          "property_type",
+          "district",
+          "price_usd_minor",
+          "show_price",
+          "visible",
+          "hidden_reason",
+          "request_count",
+          "contact_name",
+          "updated_at",
+          "published_at"
+        ],
+        "title": "SitePublicationRow",
         "type": "object"
       },
       "SiteRequestOut": {
@@ -5099,7 +5963,7 @@
       "ValidationProblem": {
         "properties": {
           "code": {
-            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
+            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,\n`publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,\n`photo.too_many`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
             "title": "Code",
             "type": "string"
           },
@@ -8081,6 +8945,145 @@
         ]
       }
     },
+    "/api/v1/queue/items": {
+      "post": {
+        "description": "Put properties in the team's call queue (by hand: nothing enters it on its own). Ones\nalready queued keep their place; unknown ids and properties gone from their source are\nskipped.",
+        "operationId": "add_to_queue_api_v1_queue_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueAddIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueAddOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add To Queue",
+        "tags": [
+          "queue"
+        ]
+      }
+    },
+    "/api/v1/queue/items/{property_id}": {
+      "delete": {
+        "description": "Take a property out of the queue, dropping whatever claim was on it.",
+        "operationId": "remove_from_queue_api_v1_queue_items__property_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "property_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Property Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unknown property"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove From Queue",
+        "tags": [
+          "queue"
+        ]
+      }
+    },
     "/api/v1/queue/{property_id}/release": {
       "post": {
         "operationId": "release_queue_item_api_v1_queue__property_id__release_post",
@@ -8237,6 +9240,716 @@
         "summary": "Take Queue Item",
         "tags": [
           "queue"
+        ]
+      }
+    },
+    "/api/v1/site/manual": {
+      "post": {
+        "description": "An empty draft for a listing found on another site; the realtor fills it in.",
+        "operationId": "create_manual_endpoint_api_v1_site_manual_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPublicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Manual Endpoint",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/manual/{publication_id}": {
+      "delete": {
+        "description": "Delete the listing and its photos; requests about it stay, without the listing.",
+        "operationId": "delete_manual_endpoint_api_v1_site_manual__publication_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Publication Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "manual listing not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Manual Endpoint",
+        "tags": [
+          "site"
+        ]
+      },
+      "get": {
+        "operationId": "get_manual_api_v1_site_manual__publication_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Publication Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPublicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "manual listing not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Manual",
+        "tags": [
+          "site"
+        ]
+      },
+      "put": {
+        "description": "Save the listing. A published one shows the change at once.",
+        "operationId": "save_manual_endpoint_api_v1_site_manual__publication_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Publication Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualPublicationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPublicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "manual listing not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Manual Endpoint",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/manual/{publication_id}/photos": {
+      "delete": {
+        "description": "Remove an uploaded photo from the listing (and from the site, if it was shown).",
+        "operationId": "delete_manual_photo_api_v1_site_manual__publication_id__photos_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Publication Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "maxLength": 500,
+              "title": "Url",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPublicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "manual listing not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Manual Photo",
+        "tags": [
+          "site"
+        ]
+      },
+      "post": {
+        "description": "Add photos to the listing (stored as JPEGs on this server). 422 `photo.invalid`,\n`photo.too_large` (over 15 MB) or `photo.too_many` (over 30 per listing).",
+        "operationId": "upload_manual_photos_api_v1_site_manual__publication_id__photos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Publication Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_manual_photos_api_v1_site_manual__publication_id__photos_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPublicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "manual listing not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Manual Photos",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/manual/{publication_id}/publish": {
+      "post": {
+        "description": "Save and publish. 422 `publication.title_required` / `publication.photos_required` /\n`publication.contact_required` when the listing is not ready.",
+        "operationId": "publish_manual_endpoint_api_v1_site_manual__publication_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Publication Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualPublicationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPublicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "manual listing not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Publish Manual Endpoint",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/manual/{publication_id}/unpublish": {
+      "post": {
+        "description": "Take the listing off the site (it keeps its link for a later publish).",
+        "operationId": "unpublish_manual_endpoint_api_v1_site_manual__publication_id__unpublish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "publication_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Publication Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPublicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "manual listing not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unpublish Manual Endpoint",
+        "tags": [
+          "site"
+        ]
+      }
+    },
+    "/api/v1/site/publications": {
+      "get": {
+        "description": "Every listing on (or meant for) the site, newest change first: the ones published from\na property and the ones added by hand.",
+        "operationId": "list_site_publications_api_v1_site_publications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "draft",
+                    "published",
+                    "unpublished"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SitePublicationRow"
+                  },
+                  "title": "Response List Site Publications Api V1 Site Publications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Site Publications",
+        "tags": [
+          "site"
         ]
       }
     },
