@@ -858,9 +858,9 @@ export interface paths {
         put?: never;
         /**
          * Create User Endpoint
-         * @description Create a user. Duplicate phone -> 409 `user.exists`; a too-short password or a role
-         *     outside {admin, agent} is a 422 from `UserCreateIn` before this body runs. Never returns
-         *     the password hash (`AdminUserOut` has no such field).
+         * @description Create a user. Duplicate phone -> 409 `user.exists`; a phone that isn't an Uzbek number
+         *     -> 422 `user.invalid_phone`; a too-short password or a role outside {admin, agent} is a 422
+         *     from `UserCreateIn` before this body runs. Never returns the password hash.
          */
         post: operations["create_user_endpoint_api_v1_users_post"];
         delete?: never;
@@ -879,15 +879,42 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete User Endpoint
+         * @description Delete a user for good. Their calls, queue claims and site listings stay — every link to
+         *     `users` is ON DELETE SET NULL — but no longer name them. 409 `user.self` for yourself.
+         */
+        delete: operations["delete_user_endpoint_api_v1_users__user_id__delete"];
         options?: never;
         head?: never;
         /**
          * Update User Endpoint
-         * @description Set (or, with an empty value, clear) a user's Telegram username. 422
-         *     `user.invalid_telegram` for a value that can't be a username.
+         * @description Change what is sent: name, phone, role, Telegram (422 `user.invalid_telegram` for a value
+         *     that can't be a username; "" clears it) and `active` (false blocks the user and gives their
+         *     queue claims back to the team). 409 `user.self` for blocking or demoting yourself.
          */
         patch: operations["update_user_endpoint_api_v1_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Password Endpoint
+         * @description Set a new password (≥ 8 characters) — for a realtor who forgot theirs. It is used from
+         *     their next login; to end an open session at once, block the user.
+         */
+        post: operations["set_password_endpoint_api_v1_users__user_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -1812,7 +1839,8 @@ export interface components {
              *     `dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,
              *     `publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,
              *     `publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,
-             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,
+             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`, `user.invalid_phone`,
+             *     `user.self`,
              *     `publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,
              *     `photo.too_many`;
              *     any other HTTP status raised by the framework becomes `http.<status>`.
@@ -2904,16 +2932,30 @@ export interface components {
             role: string;
         };
         /**
+         * UserPasswordIn
+         * @description A new password an admin sets for a user (used from their next login).
+         */
+        UserPasswordIn: {
+            /** Password */
+            password: string;
+        };
+        /**
          * UserUpdateIn
-         * @description What an admin changes on a user: the Telegram username the public site links to
-         *     (`name`, `@name` or a t.me link; empty clears it).
+         * @description An admin's edit of a user: only the fields sent change. `telegram` is the username the
+         *     public site links to (`name`, `@name` or a t.me link; "" clears it); `active` false blocks
+         *     the user (no login, the open session ends at its next request).
          */
         UserUpdateIn: {
-            /**
-             * Telegram
-             * @default
-             */
-            telegram: string;
+            /** Active */
+            active?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Role */
+            role?: ("admin" | "agent") | null;
+            /** Telegram */
+            telegram?: string | null;
         };
         /** ValidationIssue */
         ValidationIssue: {
@@ -2937,7 +2979,8 @@ export interface components {
              *     `dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,
              *     `publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,
              *     `publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,
-             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,
+             *     `site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`, `user.invalid_phone`,
+             *     `user.self`,
              *     `publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,
              *     `photo.too_many`;
              *     any other HTTP status raised by the framework becomes `http.<status>`.
@@ -5930,6 +5973,80 @@ export interface operations {
             };
         };
     };
+    delete_user_endpoint_api_v1_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description user not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description you can't delete yourself */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     update_user_endpoint_api_v1_users__user_id__patch: {
         parameters: {
             query?: never;
@@ -5953,6 +6070,84 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminUserOut"];
                 };
+            };
+            /** @description missing, invalid or expired token; or inactive user */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description user not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description phone already registered, or a change to yourself */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_password_endpoint_api_v1_users__user_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description missing, invalid or expired token; or inactive user */
             401: {

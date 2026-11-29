@@ -58,8 +58,10 @@ describe("SettingsPage", () => {
     // scoped to a table cell since the signed-in Sardor's name also appears in the sidebar
     expect(screen.getByRole("cell", { name: "Sardor" })).toBeInTheDocument();
     // honest active/inactive (no bot/presence backend) — 4 of the 5 mock users are active, Dilshod isn't
-    expect(screen.getAllByText("faol")).toHaveLength(4);
-    expect(screen.getByText("nofaol")).toBeInTheDocument();
+    expect(screen.getAllByText("Faol")).toHaveLength(4);
+    expect(screen.getByText("Bloklangan")).toBeInTheDocument();
+    // every user has its actions
+    expect(screen.getAllByRole("button", { name: "Tahrirlash" })).toHaveLength(5);
     // the Manbalar overview (real $sources) and Bot kanallari overview (real $channels, from
     // entities/bot — the bot's channels store)
     expect(screen.getByText(/olx-rent/)).toBeInTheDocument();

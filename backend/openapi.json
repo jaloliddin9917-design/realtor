@@ -2703,7 +2703,7 @@
         "description": "The body of every error response, sent as `application/problem+json`.",
         "properties": {
           "code": {
-            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,\n`publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,\n`photo.too_many`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
+            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`, `user.invalid_phone`,\n`user.self`,\n`publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,\n`photo.too_many`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
             "title": "Code",
             "type": "string"
           },
@@ -5857,10 +5857,13 @@
         "description": "Admin Settings \"add user\" form. `role` is a closed set and `password` a minimum\nlength, both enforced here so a bad request is a 422 before the service is called.",
         "properties": {
           "name": {
+            "maxLength": 80,
+            "minLength": 2,
             "title": "Name",
             "type": "string"
           },
           "password": {
+            "maxLength": 128,
             "minLength": 8,
             "title": "Password",
             "type": "string"
@@ -5921,14 +5924,86 @@
         "title": "UserOut",
         "type": "object"
       },
-      "UserUpdateIn": {
-        "description": "What an admin changes on a user: the Telegram username the public site links to\n(`name`, `@name` or a t.me link; empty clears it).",
+      "UserPasswordIn": {
+        "description": "A new password an admin sets for a user (used from their next login).",
         "properties": {
-          "telegram": {
-            "default": "",
-            "maxLength": 64,
-            "title": "Telegram",
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password",
             "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "UserPasswordIn",
+        "type": "object"
+      },
+      "UserUpdateIn": {
+        "description": "An admin's edit of a user: only the fields sent change. `telegram` is the username the\npublic site links to (`name`, `@name` or a t.me link; \"\" clears it); `active` false blocks\nthe user (no login, the open session ends at its next request).",
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "admin",
+                  "agent"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "telegram": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram"
           }
         },
         "title": "UserUpdateIn",
@@ -5963,7 +6038,7 @@
       "ValidationProblem": {
         "properties": {
           "code": {
-            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,\n`publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,\n`photo.too_many`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
+            "description": "The machine-readable error code the web translates. One of:\n`auth.missing_token`, `auth.token_expired`, `auth.token_invalid`, `auth.user_inactive`,\n`auth.invalid_credentials`, `auth.forbidden`, `not_found`, `method_not_allowed`,\n`validation_error`, `internal_error`, `listing.unsupported_url`, `listing.invalid_url`,\n`listing.gone`, `source.misconfigured`, `source.unavailable`, `source.login_required`,\n`source.peer_unresolved`, `source.exists`, `source.disabled`, `user.exists`, `queue.locked`,\n`dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,\n`publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,\n`publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,\n`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`, `user.invalid_phone`,\n`user.self`,\n`publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,\n`photo.too_many`;\nany other HTTP status raised by the framework becomes `http.<status>`.",
             "title": "Code",
             "type": "string"
           },
@@ -10934,7 +11009,7 @@
         ]
       },
       "post": {
-        "description": "Create a user. Duplicate phone -> 409 `user.exists`; a too-short password or a role\noutside {admin, agent} is a 422 from `UserCreateIn` before this body runs. Never returns\nthe password hash (`AdminUserOut` has no such field).",
+        "description": "Create a user. Duplicate phone -> 409 `user.exists`; a phone that isn't an Uzbek number\n-> 422 `user.invalid_phone`; a too-short password or a role outside {admin, agent} is a 422\nfrom `UserCreateIn` before this body runs. Never returns the password hash.",
         "operationId": "create_user_endpoint_api_v1_users_post",
         "requestBody": {
           "content": {
@@ -11020,8 +11095,98 @@
       }
     },
     "/api/v1/users/{user_id}": {
+      "delete": {
+        "description": "Delete a user for good. Their calls, queue claims and site listings stay \u2014 every link to\n`users` is ON DELETE SET NULL \u2014 but no longer name them. 409 `user.self` for yourself.",
+        "operationId": "delete_user_endpoint_api_v1_users__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "admin role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "user not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "you can't delete yourself"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete User Endpoint",
+        "tags": [
+          "users"
+        ]
+      },
       "patch": {
-        "description": "Set (or, with an empty value, clear) a user's Telegram username. 422\n`user.invalid_telegram` for a value that can't be a username.",
+        "description": "Change what is sent: name, phone, role, Telegram (422 `user.invalid_telegram` for a value\nthat can't be a username; \"\" clears it) and `active` (false blocks the user and gives their\nqueue claims back to the team). 409 `user.self` for blocking or demoting yourself.",
         "operationId": "update_user_endpoint_api_v1_users__user_id__patch",
         "parameters": [
           {
@@ -11086,6 +11251,16 @@
             },
             "description": "user not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "phone already registered, or a change to yourself"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -11113,6 +11288,98 @@
           }
         ],
         "summary": "Update User Endpoint",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/password": {
+      "post": {
+        "description": "Set a new password (\u2265 8 characters) \u2014 for a realtor who forgot theirs. It is used from\ntheir next login; to end an open session at once, block the user.",
+        "operationId": "set_password_endpoint_api_v1_users__user_id__password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserPasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "missing, invalid or expired token; or inactive user"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "admin role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "user not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "request validation failed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unexpected error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Password Endpoint",
         "tags": [
           "users"
         ]

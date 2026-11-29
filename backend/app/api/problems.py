@@ -28,7 +28,8 @@ CODES = """The machine-readable error code the web translates. One of:
 `dedupe.already_decided`, `outreach.not_resolvable`, `publication.unknown_photo`,
 `publication.unknown_contact`, `publication.photos_required`, `publication.contact_required`,
 `publication.phone_in_text`, `request.invalid_phone`, `request.too_many`, `request.taken`,
-`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`,
+`site.invalid_phone`, `site.invalid_telegram`, `user.invalid_telegram`, `user.invalid_phone`,
+`user.self`,
 `publication.title_required`, `publication.invalid_facts`, `photo.invalid`, `photo.too_large`,
 `photo.too_many`;
 any other HTTP status raised by the framework becomes `http.<status>`."""

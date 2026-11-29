@@ -1,12 +1,14 @@
 import uuid
 from datetime import datetime
-from typing import Literal, cast
+from typing import Annotated, Literal, cast
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.modules.identity.models import User
 
 UserRole = Literal["admin", "agent"]
+# a person's name as the admin types it: trimmed, 2–80 characters (the column holds 80)
+UserName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
 
 
 class LoginIn(BaseModel):
@@ -18,9 +20,9 @@ class UserCreateIn(BaseModel):
     """Admin Settings "add user" form. `role` is a closed set and `password` a minimum
     length, both enforced here so a bad request is a 422 before the service is called."""
 
-    name: str
+    name: UserName
     phone: str
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=128)
     role: UserRole
 
 
@@ -74,7 +76,18 @@ class AdminUserOut(BaseModel):
 
 
 class UserUpdateIn(BaseModel):
-    """What an admin changes on a user: the Telegram username the public site links to
-    (`name`, `@name` or a t.me link; empty clears it)."""
+    """An admin's edit of a user: only the fields sent change. `telegram` is the username the
+    public site links to (`name`, `@name` or a t.me link; "" clears it); `active` false blocks
+    the user (no login, the open session ends at its next request)."""
 
-    telegram: str = Field(default="", max_length=64)
+    name: UserName | None = None
+    phone: str | None = None
+    role: UserRole | None = None
+    telegram: str | None = Field(default=None, max_length=64)
+    active: bool | None = None
+
+
+class UserPasswordIn(BaseModel):
+    """A new password an admin sets for a user (used from their next login)."""
+
+    password: str = Field(min_length=8, max_length=128)

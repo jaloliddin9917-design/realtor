@@ -23,7 +23,10 @@ export const $siteSettings = createStore<SiteSettings | null>(null).on(fetchSite
 /** A section's save landed (features/settings/*): show the stored values. */
 export const siteSettingsSaved = createEvent<SiteSettings>();
 $siteSettings.on(siteSettingsSaved, (_, s) => s);
-/** A user row changed (features/settings/user-telegram): replace it in place. */
+/** A user row changed (features/settings/edit-user): replace it in place. */
 export const userUpdated = createEvent<SettingUser>();
 $users.on(userUpdated, (users, u) => users.map((x) => (x.id === u.id ? u : x)));
+/** A user was deleted (features/settings/edit-user): drop the row. */
+export const userRemoved = createEvent<string>();
+$users.on(userRemoved, (users, id) => users.filter((x) => x.id !== id));
 sample({ clock: fetchSiteSettingsFx.failData, target: toastErrorFx });

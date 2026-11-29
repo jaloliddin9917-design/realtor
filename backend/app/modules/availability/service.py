@@ -173,6 +173,17 @@ async def enqueue(
     return ids
 
 
+async def release_claims_of(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Give a user's queue claims back to the team — they were blocked, so no one else should
+    wait for their lock to run out."""
+    await session.execute(
+        update(Property)
+        .where(Property.assigned_agent_id == user_id)
+        .values(assigned_agent_id=None, assignment_expires_at=None)
+        .execution_options(synchronize_session="fetch")
+    )
+
+
 async def dequeue(session: AsyncSession, property_id: uuid.UUID) -> None:
     """Take a property out of the queue — any realtor may, the queue is the team's — and drop
     whatever claim was on it. 404 for an unknown property."""

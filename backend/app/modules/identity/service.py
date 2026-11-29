@@ -69,6 +69,12 @@ async def create_user(
     return user
 
 
+async def set_password(session: AsyncSession, user: User, password: str) -> None:
+    """Replace a user's password (hashed off the event loop, like `create_user`)."""
+    user.password_hash = await anyio.to_thread.run_sync(hash_password, password)
+    await session.flush()
+
+
 async def authenticate(session: AsyncSession, phone_e164: str, password: str) -> User | None:
     user = await get_user_by_phone(session, phone_e164)
     if user is None or not user.active:
